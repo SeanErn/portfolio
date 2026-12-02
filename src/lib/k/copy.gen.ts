@@ -364,7 +364,7 @@ export const copy: Record<string, Line[]> = {
 		},
 		{
 			"t": "p",
-			"s": "The top of the board, rendered in KiCad. U1 is the static protection chip, C1 and C2 are the 5 V capacitors and R1 and R2 are the CC resistors. Design and render by me."
+			"s": "The top of the board, rendered in KiCad. U1 is the static protection chip, C1 and C2 are the 5 V capacitors and R1 and R2 are the CC resistors."
 		},
 		{
 			"t": "p",
@@ -372,7 +372,7 @@ export const copy: Record<string, Line[]> = {
 		},
 		{
 			"t": "p",
-			"s": "The bottom of the board, where both connectors mount. J1 is the USB-C receptacle and J2 is the Mini-B plug that goes into the calculator, and the course number is on the silkscreen. Design and render by me."
+			"s": "The bottom of the board, where both connectors mount. J1 is the USB-C receptacle and J2 is the Mini-B plug that goes into the calculator, and the course number is on the silkscreen."
 		},
 		{
 			"t": "p",

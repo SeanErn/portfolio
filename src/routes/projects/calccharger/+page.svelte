@@ -109,7 +109,30 @@
 					<h2 id="h-{parts[i].id}" class="rv nw" use:reveal>
 						<span class="m"><span class="ch" style:--i={0}>{sec.title}</span></span>
 					</h2>
-					{#each sec.lines as s (s)}<p><Tx {s} /></p>{/each}
+					{#each sec.lines as s, j (s)}
+						<p><Tx {s} /></p>
+						{#if sec.title === 'The process' && j === 0}
+							<figure class="sch">
+								<div class="img">
+									<img
+										src={asset('projects/calccharger/calccharger-schematic-1490.webp')}
+										srcset="{asset('projects/calccharger/calccharger-schematic-860.webp')} 860w, {asset(
+											'projects/calccharger/calccharger-schematic-1490.webp'
+										)} 1490w"
+										sizes="(max-width: 600px) 760px, (max-width: 1100px) 90vw, 900px"
+										alt="The CalcCharger schematic in KiCad. VBUS runs from J1, the USB4085 USB-C receptacle, to J2, the UX20 Mini-B plug, with C1 (4.7 µF) and C2 (100 nF) to ground. R1 and R2, both 5.1 kΩ, pull CC1 and CC2 to ground. Both D+ pins and both D- pins on J1 are joined and run through U1, the USBLC6-2SC6, to J2. SBU1, SBU2 and the Mini-B ID pin aren't connected."
+										width="1490"
+										height="1018"
+										loading="lazy"
+									/>
+								</div>
+								<figcaption>
+									<span class="label">Schematic</span>
+									<span>The whole circuit, drawn in KiCad.</span>
+								</figcaption>
+							</figure>
+						{/if}
+					{/each}
 
 					{#if sec.title === 'The process'}
 						<div class="b3">
@@ -329,6 +352,30 @@
 
 	.b3 {
 		margin-top: 40px;
+	}
+	/* the KiCad schematic keeps KiCad's own light sheet in both themes, framed like the figures */
+	.sch {
+		margin: 40px 0;
+	}
+	.sch .img {
+		border: 2px solid var(--ink);
+		background: rgb(245 244 239);
+		max-width: 900px;
+	}
+	.sch img {
+		display: block;
+		width: 100%;
+		height: auto;
+	}
+	/* phones: shown at a readable size (its pin labels are about 4px when shrunk to fit), scrolled sideways */
+	@media (max-width: 600px) {
+		.sch .img {
+			overflow-x: auto;
+		}
+		.sch img {
+			width: 760px;
+			max-width: none;
+		}
 	}
 	.bom {
 		margin: 40px 0 8px;
