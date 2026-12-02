@@ -7,20 +7,40 @@
 	let section: HTMLElement;
 	let stageEl: HTMLDivElement;
 	let canvas: HTMLCanvasElement;
+	/** The intro and Fig. 1 cards: they leave mid-story (Fig. 2 stays to the end). */
+	const leaving: HTMLElement[] = [];
 
 	let frame = $state.raw<Frame | null>(null);
 	let vw = $state(1200);
+	/** The phone/tablet layout (same breakpoint as the CSS below): copy docked under the stage. */
+	let stacked = $state(false);
 	let failed = $state(false);
+	let leaveOpacity = $state([1, 1]);
 
 	const meta = Object.fromEntries(CALLOUTS.map((c) => [c.id, c]));
-	/** Where a label goes: its preferred side unless that runs off screen (labels are ≤ ~170px wide). */
-	const place = (x: number, dx: number) => {
+	/**
+	 * Where a label goes: its preferred side unless that runs off screen (labels are ≤ ~170px wide).
+	 * In the stacked layout the copy is docked along the bottom, so labels always go above their anchor.
+	 */
+	const place = (x: number, y: number, dx: number, dy: number) => {
 		const W = 170;
 		let left = dx < 0;
 		if (left && x - W - 12 < 0) left = false;
 		else if (!left && x + W + 12 > vw) left = true;
 		const lx = left ? Math.max(x - Math.abs(dx), W + 8) : Math.min(x + Math.abs(dx), vw - W - 8);
-		return { lx: left ? Math.min(lx, x - 12) : Math.max(lx, x + 12), left };
+		const ly = y + (stacked ? -Math.abs(dy) : dy);
+		return { lx: left ? Math.min(lx, x - 12) : Math.max(lx, x + 12), ly, left };
+	};
+	/**
+	 * A card that scrolls away fades out over its first stretch of travel, instead of running up under the
+	 * top bar (or, in the stacked layout, back across the whole stage). Travel is how far its step has
+	 * carried it up from where it rests: docked at the bottom when stacked, at its sticky top otherwise.
+	 */
+	const LEAVE_FADE = 0.15;
+	const leaveFade = (card: HTMLElement) => {
+		const rest = stacked ? innerHeight : parseFloat(getComputedStyle(card).top) + card.offsetHeight;
+		const travel = rest - card.parentElement!.getBoundingClientRect().bottom;
+		return Math.min(Math.max(1 - travel / (innerHeight * LEAVE_FADE), 0), 1);
 	};
 	const fmt = (n: number) => (n >= 0 ? ' ' : '') + n.toFixed(2);
 	const deg = (r: number) => {
@@ -36,6 +56,7 @@
 
 		const ro = new ResizeObserver(() => {
 			vw = stageEl.clientWidth;
+			stacked = matchMedia('(max-width: 820px)').matches;
 			stage?.resize(stageEl.clientWidth, stageEl.clientHeight);
 		});
 		const onPointer = (e: PointerEvent) =>
@@ -48,6 +69,7 @@
 			// snap on big jumps (reload mid-page, anchor links) instead of replaying the story
 			if (Math.abs(s - smooth) < 0.01 || Math.abs(s - smooth) > 60) smooth = s;
 			frame = stage!.frame(smooth, (performance.now() - t0) / 1000);
+			leaveOpacity = leaving.map(leaveFade);
 			raf = requestAnimationFrame(tick);
 		};
 		const t0 = performance.now();
@@ -72,7 +94,7 @@
 	});
 
 	const s = $derived(frame?.s ?? 0);
-	const hudOpacity = $derived(windowed(s, 470, 495, STORY_LENGTH + 1, STORY_LENGTH + 2));
+	const hudOpacity = $derived(windowed(s, 185, 210, STORY_LENGTH + 1, STORY_LENGTH + 2));
 </script>
 
 <section class="story chapter" id="questnav" data-chapter="questnav" bind:this={section} style:height="{STORY_LENGTH + 100}vh">
@@ -87,10 +109,10 @@
 			{#each frame?.callouts ?? [] as c (c.id)}
 				{#if c.o > 0.01}
 					{@const m = meta[c.id]}
-					{@const p = place(c.x, m.dx)}
+					{@const p = place(c.x, c.y, m.dx, m.dy)}
 					<g style:opacity={c.o}>
 						<polyline
-							points="{c.x},{c.y} {c.x + (p.lx - c.x) * 0.55},{c.y + m.dy} {p.lx},{c.y + m.dy}"
+							points="{c.x},{c.y} {c.x + (p.lx - c.x) * 0.55},{p.ly} {p.lx},{p.ly}"
 							pathLength="1"
 							stroke-dasharray="1"
 							stroke-dashoffset={1 - c.o}
@@ -104,12 +126,12 @@
 		{#each frame?.callouts ?? [] as c (c.id)}
 			{#if c.o > 0.01}
 				{@const m = meta[c.id]}
-				{@const p = place(c.x, m.dx)}
+				{@const p = place(c.x, c.y, m.dx, m.dy)}
 				<div
 					class="label"
 					class:left={p.left}
 					style:opacity={c.o}
-					style:transform="translate({p.lx}px, {c.y + m.dy}px)"
+					style:transform="translate({p.lx}px, {p.ly}px)"
 				>
 					<span class="mono">{m.label}</span>
 					<span class="sub">{m.sub}</span>
@@ -139,18 +161,22 @@
 	</div>
 
 	<div class="steps">
-		<div class="step" style:top="0vh" style:height="100vh">
-			<article class="card intro">
+		<div class="step" style:top="0vh" style:height="115vh">
+			<article class="card intro" bind:this={leaving[0]} style:opacity={leaveOpacity[0]}>
 				<ChapterHead ref="U2" org={questnav.org} role={questnav.role} when={questnav.when} where={questnav.where} compact />
 				<p class="lede">
 					Good robot localization used to take expensive sensors, hard-to-find parts and an expert to tune
-					them. QuestNav swaps all three for a headset you can buy off the shelf. Scroll to take it apart.
+					them. QuestNav swaps all three for a headset you can buy off the shelf.
+				</p>
+				<p class="lede">
+					I lead the open-source project. It was built for FIRST Robotics teams, students on tight budgets,
+					and has since spread to other robots that need localization without the price tag.
 				</p>
 			</article>
 		</div>
 
-		<div class="step" style:top="105vh" style:height="150vh">
-			<article class="card">
+		<div class="step" style:top="120vh" style:height="95vh">
+			<article class="card" bind:this={leaving[1]} style:opacity={leaveOpacity[1]}>
 				<p class="mono fig">Fig. 1 — The sensor</p>
 				<h2>Good localization, off the shelf.</h2>
 				<p>
@@ -167,27 +193,9 @@
 			</article>
 		</div>
 
-		<div class="step" style:top="270vh" style:height="160vh">
+		<div class="step" style:top="225vh" style:height="{STORY_LENGTH - 125}vh">
 			<article class="card">
-				<p class="mono fig">Fig. 2 — Teardown</p>
-				<h2>QuestNav points that stack at a robot.</h2>
-				<p>
-					I lead the open-source project. It was built for FIRST Robotics teams, students on tight budgets,
-					and has since spread to other robots that need localization without the price tag. Four parts,
-					four languages:
-				</p>
-				<dl class="pipe mono">
-					<dt>Headset</dt><dd>Unity / C#</dd><dd class="what">reads the pose</dd>
-					<dt>Wire</dt><dd>Protobuf</dd><dd class="what">ships it</dd>
-					<dt>Robot</dt><dd>Java</dd><dd class="what">fuses it</dd>
-					<dt>Pit</dt><dd>Vue</dd><dd class="what">configures it</dd>
-				</dl>
-			</article>
-		</div>
-
-		<div class="step" style:top="450vh" style:height="{STORY_LENGTH - 350}vh">
-			<article class="card">
-				<p class="mono fig">Fig. 3 — On the field</p>
+				<p class="mono fig">Fig. 2 — On the field</p>
 				<h2>Wheels slip. Cameras don't.</h2>
 				<p>
 					Wheel odometry drifts with every bump and skid. The headset keeps locking onto features it has
@@ -365,6 +373,16 @@
 		margin-left: var(--rail);
 		width: min(30rem, 36vw);
 		pointer-events: auto;
+		isolation: isolate;
+	}
+	/* a soft paper halo, so the field's wireframe doesn't run through the text (it sits under Fig. 2) */
+	.card::before {
+		content: '';
+		position: absolute;
+		inset: -16px -24px;
+		z-index: -1;
+		background: var(--paper);
+		filter: blur(14px);
 	}
 	.card h2 {
 		font-size: clamp(1.9rem, 3vw, 2.9rem);
@@ -393,7 +411,7 @@
 
 	.pipe {
 		display: grid;
-		grid-template-columns: auto auto 1fr;
+		grid-template-columns: auto 1fr 1fr;
 		margin: 22px 0 0;
 		border-top: 1px solid var(--ink);
 	}
@@ -405,9 +423,6 @@
 	}
 	.pipe dd {
 		font-weight: 500;
-	}
-	.cost {
-		grid-template-columns: auto 1fr 1fr;
 	}
 	.cost dd {
 		text-transform: none;
@@ -483,6 +498,9 @@
 			padding: 18px var(--gutter) 22px;
 			background: var(--paper);
 			border-top: 1px solid var(--ink);
+		}
+		.card::before {
+			content: none;
 		}
 		.step {
 			display: flex;

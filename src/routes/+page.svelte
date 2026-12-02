@@ -49,7 +49,7 @@
 <header class="chrome mono">
 	<a href="#top" class="mark">S.Ernstes</a>
 	<span class="now">
-		{#if current}<b>{current.ref}</b> {current.label}{:else}Signal path · Rev 0.2{/if}
+		{#if current}<b>{current.ref}</b> {current.label}{/if}
 	</span>
 	<span class="tools">
 		<a href={resolve('/simple')}>Simple view</a>
@@ -57,10 +57,8 @@
 	</span>
 	<span class="pct" aria-hidden="true">
 		<span class="bar"><span style:transform="scaleX({progress})"></span></span>
-		{String(Math.round(progress * 100)).padStart(3, '0')}
 	</span>
 </header>
-<div class="crop" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
 
 <main id="top">
 	<Trace />
@@ -133,8 +131,6 @@
 	.pct {
 		display: inline-flex;
 		align-items: center;
-		gap: 10px;
-		font-variant-numeric: tabular-nums;
 	}
 	.bar {
 		width: 72px;
@@ -147,33 +143,5 @@
 		height: 100%;
 		background: var(--ink);
 		transform-origin: left;
-	}
-	.crop i {
-		position: fixed;
-		z-index: 20;
-		width: 14px;
-		height: 14px;
-		pointer-events: none;
-		border: 0 solid var(--ink);
-	}
-	.crop i:nth-child(1) {
-		top: 8px;
-		left: 8px;
-		border-width: 1px 0 0 1px;
-	}
-	.crop i:nth-child(2) {
-		top: 8px;
-		right: 8px;
-		border-width: 1px 1px 0 0;
-	}
-	.crop i:nth-child(3) {
-		bottom: 8px;
-		left: 8px;
-		border-width: 0 0 1px 1px;
-	}
-	.crop i:nth-child(4) {
-		bottom: 8px;
-		right: 8px;
-		border-width: 0 1px 1px 0;
 	}
 </style>

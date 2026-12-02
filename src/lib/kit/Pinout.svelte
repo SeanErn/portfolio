@@ -1,38 +1,33 @@
 <script lang="ts">
 	/**
-	 * Skills drawn as a DIP package. Left bank: technical; right bank: people skills, padded with
-	 * NC (no-connect) pins so both banks match. `lit` is 0..1: how many pins have "powered up".
+	 * Skills drawn as a DIP package. Left bank: technical; right bank: professional. The banks can be
+	 * uneven. `lit` is 0..1: how many pins have "powered up".
 	 */
 	import { skills } from '../content';
 
 	let { lit = 1 }: { lit?: number } = $props();
 
-	const n = Math.max(skills.technical.length, skills.professional.length);
 	const left = skills.technical;
-	const right = [...skills.professional, ...Array(n - skills.professional.length).fill(null)] as (string | null)[];
-	const on = (pin: number) => lit * n * 2 >= pin;
+	const right = skills.professional;
+	const total = left.length + right.length;
+	const on = (pin: number) => lit * total >= pin;
 </script>
 
 <figure class="pinout">
 	<ol class="side l">
 		{#each left as label, i}
-			<li class:on={on(i + 1)}><span class="name">{label}</span><span class="num mono">{i + 1}</span><i></i></li>
+			<li class:on={on(i + 1)}><span class="name">{label}</span><i></i></li>
 		{/each}
 	</ol>
 	<div class="body">
 		<span class="notch"></span>
 		<span class="pin1"></span>
-		<span class="part mono">SE-2030</span>
-		<span class="desc mono">GT · CmpE<br />DIP-{n * 2}</span>
 	</div>
 	<ol class="side r">
 		{#each right as label, i}
-			<li class:on={on(n + i + 1)} class:nc={!label}>
-				<i></i><span class="num mono">{n * 2 - i}</span><span class="name">{label ?? 'NC'}</span>
-			</li>
+			<li class:on={on(left.length + i + 1)}><i></i><span class="name">{label}</span></li>
 		{/each}
 	</ol>
-	<figcaption class="mono">Left bank: technical. Right bank: people. NC = no connect, room to grow.</figcaption>
 </figure>
 
 <style>
@@ -50,7 +45,6 @@
 		padding: 18px 0;
 		display: flex;
 		flex-direction: column;
-		justify-content: space-between;
 		gap: 2px;
 	}
 	.side li {
@@ -83,21 +77,6 @@
 	.side li.on i {
 		background: var(--accent);
 	}
-	.side li.nc .name {
-		color: var(--ink-2);
-		opacity: 0.6;
-		font-family: var(--mono);
-		font-size: 11px;
-	}
-	.side li.nc.on i {
-		background: var(--paper-2);
-	}
-	.num {
-		color: var(--ink-2);
-		width: 2ch;
-		text-align: center;
-		font-size: 11px;
-	}
 	.name {
 		font-size: 15px;
 		font-stretch: 85%;
@@ -108,14 +87,7 @@
 	.body {
 		position: relative;
 		background: var(--ink);
-		color: var(--paper);
 		border-radius: 3px;
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		justify-content: center;
-		gap: 10px;
-		writing-mode: vertical-rl;
 	}
 	.notch {
 		position: absolute;
@@ -136,22 +108,6 @@
 		border-radius: 50%;
 		background: var(--accent);
 	}
-	.part {
-		font-size: 22px;
-		font-weight: 500;
-		letter-spacing: 0.18em;
-	}
-	.desc {
-		font-size: 10px;
-		opacity: 0.6;
-	}
-	figcaption {
-		grid-column: 1 / -1;
-		margin-top: 18px;
-		color: var(--ink-2);
-		font-size: 11px;
-		text-align: center;
-	}
 
 	@media (max-width: 620px) {
 		.pinout {
@@ -166,12 +122,6 @@
 		.side li {
 			gap: 4px;
 			height: 22px;
-		}
-		.part {
-			font-size: 14px;
-		}
-		.desc {
-			display: none;
 		}
 	}
 </style>

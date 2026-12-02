@@ -18,12 +18,12 @@ export const chapters = [
 	{ id: 'speechify', ref: 'U1', label: 'Speechify' },
 	{ id: 'questnav', ref: 'U2', label: 'QuestNav' },
 	{ id: 'frc', ref: 'U3', label: 'FRC 5152' },
-	{ id: 'cfa', ref: 'Y4', label: 'Chick-fil-A' },
-	{ id: 'otsego', ref: 'J5', label: 'Otsego IT' },
+	{ id: 'cfa', ref: 'U4', label: 'Chick-fil-A' },
+	{ id: 'otsego', ref: 'U5', label: 'Otsego IT' },
 	{ id: 'gatech', ref: 'U6', label: 'Georgia Tech' },
 	{ id: 'skills', ref: 'U7', label: 'Skills' },
-	{ id: 'bom', ref: 'BOM', label: 'Leadership' },
-	{ id: 'contact', ref: 'J8', label: 'Contact' }
+	{ id: 'bom', ref: 'U8', label: 'Leadership' },
+	{ id: 'contact', ref: 'U9', label: 'Contact' }
 ] as const;
 
 export type ChapterId = (typeof chapters)[number]['id'];

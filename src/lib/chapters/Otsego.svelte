@@ -1,15 +1,14 @@
 <script lang="ts">
 	/**
-	 * J5 · Otsego Public Schools — the USB keystroke tool, as a short product-shot sequence.
+	 * U5 · Otsego Public Schools — the USB keystroke tool. Timings are in vh scrolled (of LEN):
 	 *
-	 *   0.00–0.32  setup screen, typed BY HAND (slow, ×1); camera pulls back 0.10–0.28 to an open
-	 *              Chromebook floating at a 3/4 angle; the hand-enrolled counter ticks slowly
-	 *   0.27–0.32  the Arduino HID dongle slides into the side port, port LED lights
-	 *   0.33–0.41  the tool finishes enrollment almost instantly (×12) → "Enrolled"
-	 *   0.43–0.50  dongle out, lid closes
-	 *   0.50–0.64  it stands on edge and drops into the cart next to the hand-enrolled ones
-	 *   0.64–0.74  the cart fills fast, each charge LED lights
-	 *   0.74–0.90  zoom out to a yard of carts filling; counter → 2,200+
+	 *     4–57.5   the setup screen up close, typed BY HAND (slow, ×1)
+	 *    59.5      the keystroke box switches to the Arduino HID tool
+	 *  61.5–77     the tool finishes enrollment almost instantly (×12) → "Enrolled"
+	 *    83–85     the setup screen fades out
+	 *    85–87     the charging cart, heading, counter and facts fade in
+	 *    87–106    the cart fills fast, each charge LED lights
+	 *   107–137    zoom out to a yard of carts filling; counter → 2,200+, then holds
 	 *
 	 * The Chromebook is built from DOM planes with CSS 3D transforms (no WebGL). Every frame is a pure
 	 * function of p and the stage size. Keystrokes, asset ID, timings and carts are illustrative.
@@ -23,8 +22,13 @@
 	const { devices: N, schools: S, weeks: WEEKS, team: TEAM, speedup: X } = data.stats;
 	const fmt = (n: number) => n.toLocaleString('en-US');
 
+	const LEN = 157; // vh of scroll the chapter pins for
+	const v = (vh: number) => vh / LEN; // a point on the timeline, given in vh scrolled
+
 	let sw = $state(1440);
 	let sh = $state(900);
+	let headH = $state(110); // measured chapter heading and counter (mobile stacks them above the scene)
+	let countH = $state(40);
 
 	// ── Model (px, model space; hinge line at y = 0, base extends toward the viewer) ──────────────
 	const W = 1000; // width
@@ -55,16 +59,15 @@
 		{ key: 'Enter', w: 3, step: 5 }
 	];
 	const TOTAL_W = EVENTS.reduce((s, e) => s + e.w, 0);
-	/** Weight typed by hand before the tool is plugged in: through the first Enter (email done). */
+	/** Weight typed by hand before the tool takes over: through the first Enter (email done). */
 	const KM = 3 + EMAIL.length + 2;
-	const PLUG_A = 0.27;
-	const PLUG_B = 0.32;
-	const TOOL_A = 0.33;
-	const TOOL_B = 0.41;
-	const HAND_DONE = 3; // devices finished by hand before this one (illustrative)
+	const TOOL_ON = v(59.5);
+	const TOOL_A = v(61.5);
+	const TOOL_B = v(77);
+	const HAND_DONE = 3; // devices enrolled by hand, already in the cart (illustrative)
 
 	function setup(p: number) {
-		const k = p < TOOL_A ? KM * seg(p, 0.02, PLUG_A + 0.03) : KM + (TOTAL_W - KM) * seg(p, TOOL_A, TOOL_B);
+		const k = p < TOOL_A ? KM * seg(p, v(4), v(57.5)) : KM + (TOTAL_W - KM) * seg(p, TOOL_A, TOOL_B);
 		const st = { step: 0, email: '', pass: '', asset: '', loc: '', focus: 'email', wait: 0, keys: [] as string[] };
 		let acc = 0;
 		for (const e of EVENTS) {
@@ -96,71 +99,57 @@
 		'This device is managed by your organization.'
 	];
 
-	// ── Camera / rig keyframes ──────────────────────────────────────────────────────────────────
-	type Rig = { px: number; py: number; s: number; az: number; ax: number; ay: number; sz: number; o: [number, number, number]; lid: number };
-	const mix = (a: number, b: number, t: number) => lerp(a, b, t);
+	// ── Layout ──────────────────────────────────────────────────────────────────────────────────
+	const HEAD_TOP_M = 56; // .head's top on mobile (see the stylesheet)
+	const CHROME = 48; // the site's fixed header; the setup screen stays below it
+	const NARROW = 560; // screen design px shown across a phone (its sides crop; .narrow keeps the content inside)
 
-	function layout(w: number, h: number) {
+	function layout(w: number, h: number, headH: number, countH: number) {
 		const mobile = w < 821;
-		const sA = mobile ? w / 760 : Math.max(w / SW, h / SH) * 1.02;
-		const hero = mobile
-			? { x: w * 0.36, y: h * 0.45, s: (w * 0.58) / W }
-			: { x: w * 0.6, y: h * 0.56, s: Math.min(w * 0.34, h * 0.54) / W };
-		const cw = mobile ? w * 0.9 : Math.min(600, w * 0.44);
-		const cart = { cx: mobile ? w / 2 : w * 0.6, cy: mobile ? (228 + h - 150) / 2 - 12 : h * 0.53, w: cw, k: cw / 600 };
+		// setup close-up: fill the stage below the header, but never crop the screen's width (its buttons
+		// sit at the edges). Phones zoom past that and lay the screen out for its visible middle instead.
+		const fit = (h - CHROME) / SH;
+		const sA = mobile ? Math.min(w / NARROW, fit) : Math.min(Math.max(w / SW, h / SH) * 1.02, w / SW, fit);
+		const screenY = Math.max(mobile ? h * 0.42 : h / 2, CHROME + (SH * sA) / 2); // screen centre
+		// desktop: the keystroke box sits on the screen's footer row, between the dots and the buttons
+		// (46 design px up from the screen's bottom edge: its 26px padding + half a button)
+		const keysY = h - (screenY + (SH * sA) / 2 - 46 * sA);
+		const keysK = Math.max(1, sA / 1.5);
+		// mobile: the counter row sits under the heading, and the carts fill the band below both
+		const countTop = HEAD_TOP_M + headH + 8;
+		const band = mobile ? countTop + countH + 14 : 232; // top of the clip the carts are drawn in
+		const cw = mobile ? w * 0.9 : Math.min(w * 0.44, h * 0.75);
+		const cart = { cx: mobile ? w / 2 : w * 0.6, cy: mobile ? (band + h - 150) / 2 - 12 : h * 0.53, w: cw, k: cw / 600 };
 		// the yard of carts revealed by the final zoom-out (cart 1 sits in the middle cell)
 		const cols = mobile ? 3 : 9;
 		const rows = 5;
 		const pitchX = cw * 1.16;
 		const pitchY = cw * 0.6 * 1.3;
 		const area = mobile
-			? { x: w / 2, y: (228 + h - 150) / 2, w: w - 32, h: h - 150 - 228 - 24 }
+			? { x: w / 2, y: (band + h - 150) / 2, w: w - 32, h: h - 150 - band - 24 }
 			: { x: (w + (w > 820 ? 88 : 16)) / 2 - 22, y: h * 0.57, w: w - 160, h: h * 0.56 };
 		const zf = Math.min(area.w / (cols * pitchX), area.h / (rows * pitchY));
 		const yard = { cols, rows, pitchX, pitchY, area, zf };
-		return { mobile, sA, hero, cart, yard };
+		return { mobile, sA, screenY, keysY, keysK, countTop, band, cart, yard };
 	}
 
-	function rigAt(p: number, L: ReturnType<typeof layout>, w: number, h: number): Rig {
-		const scr: [number, number, number] = [0, -R_SCREEN * Math.cos((OPEN * Math.PI) / 180), -R_SCREEN * Math.sin((OPEN * Math.PI) / 180)];
-		const mid: [number, number, number] = [0, -150, 200];
-		const closed: [number, number, number] = [0, (TB - TL) / 2, D / 2];
-		const z = ease(seg(p, 0.1, 0.28)); // zoom out
-		const c = ease(seg(p, 0.43, 0.5)); // lid
-		const d1 = ease(seg(p, 0.5, 0.55)); // stand on edge
-		const d2 = ease(seg(p, 0.54, 0.6)); // shrink, move above its slot
-		const d3 = ease(seg(p, 0.595, 0.63)); // drop in
-		const bob = Math.sin(seg(p, 0.1, 0.52) * Math.PI) * -10; // drifts up a touch while floating
-		const slot = { x: L.cart.cx - 300 * L.cart.k + (slotX(HAND_DONE) + 18) * L.cart.k, y: L.cart.cy - 180 * L.cart.k + 104 * L.cart.k };
-		const sDock = (100 * L.cart.k) / W;
-		const pivA = scr.map((v, i) => mix(v, mid[i], z)) as [number, number, number];
-		const piv = pivA.map((v, i) => mix(v, closed[i], ease(seg(p, 0.44, 0.52)))) as [number, number, number];
-		return {
-			px: mix(mix(w / 2, L.hero.x, z), slot.x, d2),
-			py: mix(mix(mix(L.mobile ? h * 0.42 : h / 2, L.hero.y + bob, z), slot.y - 150 * L.cart.k, d2), slot.y, d3),
-			s: mix(mix(mix(L.sA, L.hero.s, z), L.hero.s * 0.75, d1), sDock, d2),
-			az: mix(mix(0, -5, z), 0, d1),
-			ax: mix(mix(-OPEN, -27, z), -6, d1),
-			ay: mix(mix(0, -32, z), -22, d1),
-			sz: mix(0, 90, d1),
-			o: piv,
-			lid: mix(OPEN, -90, c)
-		};
+	/** The Chromebook, face-on with its screen centred at (w / 2, screenY) (pivot at the screen's centre). */
+	function rigCss(L: ReturnType<typeof layout>, w: number) {
+		const a = (OPEN * Math.PI) / 180;
+		return `translate(${w / 2}px, ${L.screenY.toFixed(2)}px) scale(${L.sA.toFixed(4)}) rotateX(${-OPEN}deg) translate3d(0px, ${(R_SCREEN * Math.cos(a)).toFixed(2)}px, ${(R_SCREEN * Math.sin(a)).toFixed(2)}px)`;
 	}
-	const rigCss = (r: Rig) =>
-		`translate(${r.px.toFixed(2)}px, ${r.py.toFixed(2)}px) scale(${r.s.toFixed(4)}) rotateZ(${r.az.toFixed(2)}deg) rotateX(${r.ax.toFixed(2)}deg) rotateY(${r.ay.toFixed(2)}deg) rotateZ(${r.sz.toFixed(2)}deg) translate3d(${-r.o[0]}px, ${(-r.o[1]).toFixed(2)}px, ${(-r.o[2]).toFixed(2)}px)`;
 
 	// ── Cart: 2 shelves × 15 slots (svg units, viewBox 600 × 360) ──────────────────────────────
 	const COLS = 15;
 	const SLOTS = Array.from({ length: COLS * 2 }, (_, i) => ({ i, r: Math.floor(i / COLS), c: i % COLS }));
 	const slotX = (c: number) => 30 + c * 36;
 	const shelfY = (r: number) => (r === 0 ? 50 : 200);
-	/** Slots 0..2 hold the hand-enrolled devices, slot 3 is the hero, the rest fill fast. */
+	/** Slots 0..2 hold the hand-enrolled devices, the rest fill fast. */
 	const slabIn = (p: number, i: number) =>
-		i < HAND_DONE ? 1 : i === HAND_DONE ? ease(seg(p, 0.625, 0.64)) : ease(seg(p, 0.64 + (i - HAND_DONE - 1) * 0.0032, 0.658 + (i - HAND_DONE - 1) * 0.0032));
-	const ZOOM_A = 0.74;
-	const ZOOM_B = 0.87;
-	const DONE = 0.9;
+		i < HAND_DONE ? 1 : ease(seg(p, v(87 + (i - HAND_DONE) * 0.61), v(90.45 + (i - HAND_DONE) * 0.61)));
+	const ZOOM_A = v(106.7);
+	const ZOOM_B = v(131.4);
+	const DONE = v(137.1);
 
 	/** Other carts in the yard: start filling by distance from cart 1. */
 	function yardCarts(cols: number, rows: number) {
@@ -172,7 +161,7 @@
 				list.push({ c: c - cc, r: r - rc, d: Math.hypot(c - cc, (r - rc) * 1.4) });
 			}
 		const max = Math.max(...list.map((x) => x.d));
-		return list.map((x) => ({ ...x, a: 0.75 + (x.d / max) * 0.1 }));
+		return list.map((x) => ({ ...x, a: ZOOM_A + v(1.9 + (x.d / max) * 19) }));
 	}
 	const YARD_D = yardCarts(9, 5);
 	const YARD_M = yardCarts(3, 5);
@@ -193,9 +182,7 @@
 		return d;
 	}
 
-	const devicesAt = (p: number, plugged: number) =>
-		p < TOOL_B ? Math.floor(HAND_DONE * seg(p, 0.04, 0.3) + 0.0001) : p < 0.625 ? HAND_DONE + 1 : p < ZOOM_A ? plugged : lerp(30, N, seg(p, ZOOM_A, DONE) ** 1.3);
-	const ZP = 300; // side port, distance from the hinge
+	const devicesAt = (p: number, plugged: number) => (p < ZOOM_A ? plugged : lerp(30, N, seg(p, ZOOM_A, DONE) ** 1.3));
 
 	// Keyboard keys on the deck (static)
 	const KEYS = Array.from({ length: 5 }, (_, r) =>
@@ -227,38 +214,23 @@
 {/snippet}
 
 <div class="chapter" id="otsego" data-chapter="otsego">
-	<Pinned length={190}>
+	<Pinned length={LEN}>
 		{#snippet children(p)}
-			{@const L = layout(sw, sh)}
-			{@const r = rigAt(p, L, sw, sh)}
+			{@const L = layout(sw, sh, headH, countH)}
 			{@const st = setup(p)}
-			{@const headO = ease(seg(p, 0.2, 0.28))}
-			{@const rigO = 1 - ease(seg(p, 0.625, 0.64))}
-			{@const cartO = ease(seg(p, 0.53, 0.59))}
-			{@const shadowO = ease(seg(p, 0.16, 0.28)) * (1 - ease(seg(p, 0.48, 0.53)))}
-			{@const keysO = 1 - ease(seg(p, 0.41, 0.44))}
-			{@const tool = p >= PLUG_B}
-			{@const dIn = ease(seg(p, PLUG_A, PLUG_B))}
-			{@const dOut = ease(seg(p, 0.43, 0.47))}
-			{@const dOff = (1 - dIn) * 240 + dOut * 240}
-			{@const dongleO = Math.min(ease(seg(p, PLUG_A - 0.02, PLUG_A + 0.01)), 1 - dOut)}
+			{@const outO = ease(seg(p, v(83), v(85)))}
+			{@const cutO = ease(seg(p, v(85), v(87)))}
+			{@const keysO = 1 - ease(seg(p, v(77), v(82.7)))}
+			{@const tool = p >= TOOL_ON}
 			{@const yz = ease(seg(p, ZOOM_A, ZOOM_B))}
 			{@const Y = L.yard}
 			{@const ys = lerp(1, Y.zf, yz)}
-			{@const kz = ease(seg(p, 0.1, 0.28))}
 			{@const plugged = SLOTS.filter((sl) => slabIn(p, sl.i) > 0.97).length}
 			{@const n = devicesAt(p, plugged)}
 			<div class="stage" bind:clientWidth={sw} bind:clientHeight={sh}>
-				<!-- contact shadow (screen space, under the floating laptop) -->
-				<div
-					class="shadow"
-					style:opacity={shadowO * 0.3}
-					style:transform="translate({r.px}px, {L.hero.y + L.hero.s * 560}px) translate(-50%, -50%) scale({L.hero.s * 1.05}, {L.hero.s * 0.12})"
-				></div>
-
 				<!-- the Chromebook -->
-				<div class="scene" style:opacity={rigO} aria-hidden="true">
-					<div class="rig" style:transform={rigCss(r)}>
+				<div class="scene" style:opacity={1 - outO} aria-hidden="true">
+					<div class="rig" style:transform={rigCss(L, sw)}>
 						<!-- base -->
 						<div class="face deck" style:width="{W}px" style:height="{D}px" style:transform="translate3d({-W / 2}px, 0px, 0px) rotateX(90deg)">
 							<svg viewBox="0 0 {W} {D}" width={W} height={D}>
@@ -270,36 +242,11 @@
 							</svg>
 						</div>
 						<div class="face edge" style:width="{W}px" style:height="{TB}px" style:transform="translate3d({-W / 2}px, 0px, {D}px)"></div>
-						<div class="face edge" style:width="{D}px" style:height="{TB}px" style:transform="translate3d({W / 2}px, 0px, {D}px) rotateY(90deg)">
-							<i class="port" style:left="{D - ZP - 18}px"></i>
-							<i class="pled" class:on={tool && dOut < 0.5} style:left="{D - ZP + 34}px"></i>
-						</div>
-						<!-- Arduino keystroke tool: lies in the deck plane, USB-A plug slides into the side port -->
-						<div
-							class="face dongle"
-							style:opacity={dongleO}
-							style:transform="translate3d({W / 2 + 2 + dOff}px, {TB / 2}px, {ZP - 85}px) rotateX(90deg)"
-						>
-							<svg viewBox="0 0 320 170" width="320" height="170">
-								<rect x="0" y="70" width="70" height="30" class="plug" />
-								<path d="M70 85h22" class="dl" />
-								<rect x="92" y="4" width="224" height="162" rx="10" class="board" />
-								{#each Array(10) as _, i}
-									<circle cx={112 + i * 20} cy="22" r="4" class="dl" />
-									<circle cx={112 + i * 20} cy="148" r="4" class="dl" />
-								{/each}
-								<rect x="168" y="58" width="64" height="54" class="dl" />
-								<text x="110" y="132" class="dtx">ARDUINO · HID</text>
-								<circle cx="290" cy="60" r="7" class="dled" class:on={tool && dOut < 0.5} />
-							</svg>
-						</div>
-						<div class="face edge" style:width="{D}px" style:height="{TB}px" style:transform="translate3d({-W / 2}px, 0px, {D}px) rotateY(90deg)"></div>
-						<div class="face under" style:width="{W}px" style:height="{D}px" style:transform="translate3d({-W / 2}px, {TB}px, 0px) rotateX(90deg)"></div>
 
 						<!-- lid, hinged at y = 0 -->
-						<div class="lid" style:transform="rotateX({r.lid}deg)">
+						<div class="lid" style:transform="rotateX({OPEN}deg)">
 							<div class="face bezel" style:width="{W}px" style:height="{H}px" style:transform="translate3d({-W / 2}px, {-H}px, 0px)">
-								<div class="screen" style:width="{SW}px" style:height="{SH}px">
+								<div class="screen" class:narrow={L.mobile} style:width="{SW}px" style:height="{SH}px" style:--inset="{(SW - NARROW) / 2 + 20}px">
 									<p class="bar mono"><span>Device setup</span><span>Network · connected</span></p>
 									<div class="body">
 										<div class="col">
@@ -343,36 +290,24 @@
 									</div>
 								</div>
 							</div>
-							<div class="face cover" style:width="{W}px" style:height="{H}px" style:transform="translate3d({W / 2}px, {-H}px, {-TL}px) rotateY(180deg)">
-								<div class="tag">
-									<span class="mono">Asset</span>
-									<b class="mono">{ASSET}</b>
-									<svg viewBox="0 0 120 26" preserveAspectRatio="none">
-										{#each [2, 6, 8, 13, 15, 19, 24, 26, 31, 35, 37, 42, 47, 49, 53, 58, 60, 64, 69, 71, 76, 80, 83, 87, 92, 94, 99, 103, 106, 111, 115] as x, i}
-											<rect x={x} y="0" width={i % 3 === 0 ? 2.4 : 1.2} height="26" />
-										{/each}
-									</svg>
-								</div>
-							</div>
 							<div class="face edge" style:width="{W}px" style:height="{TL}px" style:transform="translate3d({-W / 2}px, {-H}px, 0px) rotateX(-90deg)"></div>
-							<div class="face edge" style:width="{TL}px" style:height="{H}px" style:transform="translate3d({W / 2}px, {-H}px, 0px) rotateY(90deg)"></div>
 						</div>
 					</div>
 				</div>
 
 				<!-- carts: cart 1 up close, then the yard (clipped between the heading and the facts) -->
-				<div class="yardclip"><div class="yardin">
+				<div class="yardclip" style:--band="{L.band}px"><div class="yardin">
 				<div
 					class="yard"
 					style:transform="translate({lerp(L.cart.cx, Y.area.x, yz)}px, {lerp(L.cart.cy, Y.area.y, yz)}px) scale({ys}) translate({-L.cart.cx}px, {-L.cart.cy}px)"
 				>
 					{#each L.mobile ? YARD_M : YARD_D as yc}
-						{@const nf = Math.floor(30 * seg(p, yc.a, yc.a + 0.05))}
+						{@const nf = Math.floor(30 * seg(p, yc.a, yc.a + v(9.5)))}
 						<svg
 							class="cart other"
 							viewBox="0 0 600 360"
 							style:width="{L.cart.w}px"
-							style:opacity={ease(seg(p, ZOOM_A - 0.01, ZOOM_A + 0.05))}
+							style:opacity={ease(seg(p, ZOOM_A - v(1.9), ZOOM_A + v(9.5)))}
 							style:transform="translate({L.cart.cx - L.cart.w / 2 + yc.c * Y.pitchX}px, {L.cart.cy - L.cart.w * 0.3 + yc.r * Y.pitchY}px)"
 							aria-hidden="true"
 						>
@@ -383,9 +318,9 @@
 					{/each}
 					<figure
 						class="cart"
-						style:opacity={cartO}
+						style:opacity={cutO}
 						style:width="{L.cart.w}px"
-						style:transform="translate({L.cart.cx - L.cart.w / 2}px, {L.cart.cy - L.cart.w * 0.3}px) translateY({(1 - cartO) * 24}px)"
+						style:transform="translate({L.cart.cx - L.cart.w / 2}px, {L.cart.cy - L.cart.w * 0.3}px)"
 						aria-label="Charging cart filling with Chromebooks"
 					>
 						<svg viewBox="0 0 600 360">
@@ -394,7 +329,7 @@
 								{@const e = slabIn(p, sl.i)}
 								<circle cx={slotX(sl.c) + 18} cy={shelfY(sl.r) + 119} r="3.2" class="led" class:on={e > 0.97} />
 								{#if e > 0}
-									<g transform="translate(0 {(1 - e) * -150})" opacity={sl.i === HAND_DONE ? e : Math.min(1, e * 2)}>
+									<g transform="translate(0 {(1 - e) * -150})" opacity={Math.min(1, e * 2)}>
 										<rect x={slotX(sl.c) + 7} y={shelfY(sl.r)} width="22" height="108" rx="2" class="slab" />
 										<line x1={slotX(sl.c) + 12} x2={slotX(sl.c) + 12} y1={shelfY(sl.r) + 4} y2={shelfY(sl.r) + 104} class="thin" />
 									</g>
@@ -410,20 +345,16 @@
 
 				<!-- copy layer -->
 				<div class="copy">
-					<div class="head" style:opacity={headO}>
+					<div class="head" style:opacity={cutO} bind:clientHeight={headH}>
 						<ChapterHead {ref} org={data.org} role={data.role} when={data.when} where={data.where} compact />
 					</div>
 
-					<div class="count" style:opacity={L.mobile ? ease(seg(p, 0.5, 0.58)) : headO}>
-						<p class="mono lab">Devices enrolled <b class="rate" class:hot={tool}>{tool ? `×${X} HID tool` : '×1 by hand'}</b></p>
+					<div class="count" style:opacity={cutO} style:top={L.mobile ? `${L.countTop}px` : null} bind:clientHeight={countH}>
+						<p class="mono lab">Devices enrolled <b class="rate">×{X} HID tool</b></p>
 						<p class="big">{p >= DONE ? '2,200+' : fmt(Math.floor(n))}</p>
 					</div>
 
-					<div
-						class="keys"
-						style:opacity={keysO}
-						style:transform="translate({L.mobile ? sw / 2 : lerp(sw / 2, 0, kz)}px, {L.mobile ? lerp(sh - 150, sh - 250, kz) : lerp(sh - 112, sh * 0.6, kz)}px) translateX({L.mobile ? -50 : lerp(-50, 0, kz)}%)"
-					>
+					<div class="keys" style:opacity={keysO} style:--kb="{L.keysY}px" style:--ks={L.keysK}>
 						<p class="mono lab"><b class:hot={tool}>{tool ? `Arduino HID tool ×${X}` : 'Typed by hand ×1'}</b></p>
 						<p class="caps">
 							{#each st.keys.slice(-6) as key, i (st.keys.length - st.keys.slice(-6).length + i)}
@@ -434,7 +365,7 @@
 						</p>
 					</div>
 
-					<dl class="facts" style:opacity={headO}>
+					<dl class="facts" style:opacity={cutO}>
 						{#each facts as f}
 							<div><dt>{f.v}</dt><dd class="mono">{f.k}</dd></div>
 						{/each}
@@ -479,8 +410,7 @@
 		backface-visibility: hidden;
 		border: 2px solid var(--ink);
 	}
-	.edge,
-	.under {
+	.edge {
 		backface-visibility: visible;
 		background: var(--paper-2);
 	}
@@ -505,35 +435,6 @@
 	.bezel {
 		background: var(--paper-2);
 		border-radius: 18px 18px 4px 4px;
-	}
-	.cover {
-		background: var(--paper-2);
-		border-radius: 18px 18px 4px 4px;
-	}
-	.tag {
-		position: absolute;
-		left: 70px;
-		top: 70px;
-		width: 230px;
-		padding: 14px 16px;
-		border: 2px solid var(--ink);
-		background: var(--paper);
-		display: grid;
-		gap: 6px;
-	}
-	.tag span {
-		font-size: 16px;
-		color: var(--ink-2);
-	}
-	.tag b {
-		font-size: 26px;
-		font-weight: 500;
-		letter-spacing: 0.08em;
-	}
-	.tag svg {
-		width: 100%;
-		height: 34px;
-		fill: var(--ink);
 	}
 
 	/* ── setup screen (948 × 570 design px) ── */
@@ -695,94 +596,53 @@
 		border-color: var(--accent);
 		color: var(--paper);
 	}
-
-	/* ── contact shadow ── */
-	.shadow {
-		position: absolute;
-		left: 0;
-		top: 0;
-		width: 1000px;
-		height: 1000px;
-		border-radius: 50%;
-		/* always darker than the paper, in both schemes (a shadow, never a glow) */
-		background: color-mix(in srgb, var(--paper) 25%, black);
-		filter: blur(60px);
-		pointer-events: none;
+	/* phones: one column inside the screen's visible middle, type sized up for the smaller scale */
+	.screen.narrow {
+		padding-inline: var(--inset);
 	}
-
-	/* ── Arduino dongle + side port ── */
-	.dongle {
-		border: 0;
-		backface-visibility: visible;
-	}
-	.dongle svg {
-		display: block;
-		overflow: visible;
-	}
-	.plug {
-		fill: var(--paper);
-		stroke: var(--ink);
-		stroke-width: 2;
-	}
-	.board {
-		fill: var(--paper-2);
-		stroke: var(--ink);
-		stroke-width: 2.5;
-	}
-	.dl {
-		fill: none;
-		stroke: var(--ink);
-		stroke-width: 2;
-	}
-	.dtx {
-		font-family: var(--mono);
+	.narrow .bar {
 		font-size: 15px;
-		letter-spacing: 0.08em;
-		fill: var(--ink-2);
 	}
-	.dled,
-	.pled {
-		fill: var(--paper);
-		stroke: var(--ink);
-		stroke-width: 2;
+	.narrow .body {
+		grid-template-columns: 1fr;
+		gap: 18px;
+		padding: 16px 0 0;
 	}
-	.dled.on {
-		fill: var(--accent);
-		stroke: var(--accent);
+	.narrow h3 {
+		font-size: 44px;
 	}
-	.port,
-	.pled {
-		position: absolute;
-		top: 8px;
-		height: 12px;
-		border: 2px solid var(--ink);
-		background: var(--paper);
+	.narrow .sub {
+		font-size: 19px;
+		max-width: none;
 	}
-	.port {
-		width: 36px;
+	.narrow .fields {
+		padding-top: 0;
+		max-width: none;
 	}
-	.pled {
-		width: 10px;
-		height: 10px;
-		top: 9px;
-		border-radius: 50%;
+	.narrow .fields .lbl,
+	.narrow .row span,
+	.narrow .small {
+		font-size: 15px;
 	}
-	.pled.on {
-		background: var(--accent);
-		border-color: var(--accent);
+	.narrow .input,
+	.narrow .row b {
+		font-size: 22px;
+	}
+	.narrow .btn {
+		font-size: 18px;
 	}
 
 	/* ── carts ── */
 	.yardclip {
 		position: absolute;
-		inset: 232px 0 96px 0;
+		inset: var(--band) 0 96px 0;
 		overflow: hidden;
 		pointer-events: none;
 	}
 	.yardin {
 		position: absolute;
 		left: 0;
-		top: -232px;
+		top: calc(-1 * var(--band));
 	}
 	.yard {
 		position: absolute;
@@ -803,21 +663,18 @@
 		height: auto;
 		overflow: visible;
 	}
-	.rate {
-		font-weight: 400;
-		margin-left: 8px;
-		padding: 1px 6px;
-		border: 1px solid var(--rule);
-		color: var(--ink-2);
-	}
-	.rate.hot,
-	.lab b.hot {
-		border-color: var(--accent);
-		color: var(--accent);
-	}
 	.lab b {
 		font-weight: 500;
 		color: var(--ink);
+	}
+	.lab b.hot,
+	.lab .rate {
+		color: var(--accent);
+	}
+	.lab .rate {
+		margin-left: 8px;
+		padding: 1px 6px;
+		border: 1px solid var(--accent);
 	}
 	.cart svg {
 		display: block;
@@ -892,11 +749,12 @@
 		font-variant-numeric: tabular-nums;
 		margin-top: 4px;
 	}
+	/* the keystroke box is centred on the setup screen's footer row, and grows with the screen */
 	.keys {
 		position: absolute;
-		left: var(--rail);
-		top: 0;
-		left: 0;
+		left: 50%;
+		bottom: var(--kb);
+		transform: translate(-50%, 50%) scale(var(--ks));
 		padding: 12px 14px;
 		background: var(--paper);
 		border: 1px solid var(--ink);
@@ -959,24 +817,14 @@
 		line-height: 1.35;
 	}
 
-	@media (min-width: 821px) {
-		.keys {
-			margin-left: var(--rail);
-		}
-	}
-
 	@media (max-width: 820px) {
 		.yardclip {
-			inset: 228px 0 150px 0;
-		}
-		.yardin {
-			top: -228px;
+			bottom: 150px;
 		}
 		.head {
 			top: 56px;
 		}
 		.count {
-			top: 174px;
 			left: var(--rail);
 			right: auto;
 			text-align: left;
@@ -1000,7 +848,10 @@
 		.facts dd {
 			font-size: 8.5px;
 		}
+		/* phones: it sits on the deck, under the screen */
 		.keys {
+			bottom: 72px;
+			transform: translateX(-50%);
 			padding: 10px 12px;
 		}
 		kbd {
