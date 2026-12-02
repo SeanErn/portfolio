@@ -11,7 +11,7 @@
 	import Nav from '../../../lib/k/Nav.svelte';
 	import Tx from '../../../lib/k/Tx.svelte';
 	import Footer from '../../../lib/k/Footer.svelte';
-	import CalcTitle from '../../../lib/k/CalcTitle.svelte';
+	import CalcHero from '../../../lib/k/CalcHero.svelte';
 	import CalcConcept from './CalcConcept.svelte';
 	import BoardScene from '../../../lib/board3d/BoardScene.svelte';
 	import { calc } from '../../../lib/k/site';
@@ -67,12 +67,12 @@
 	});
 </script>
 
-<Meta title="CalcCharger · Sean Ernstes" description="CalcCharger, a small USB-C board for a graphing calculator, from the first idea through two design reviews to fab files." type="article" image="og/calccharger.jpg" imageAlt="The CalcCharger title with the 3D model of the board." />
+<Meta title="CalcCharger · Sean Ernstes" description="CalcCharger, a small USB-C board for a graphing calculator, from the first idea through two design reviews to fab files." type="article" image="og/calccharger.jpg" imageAlt="The CalcCharger name beside a 3D model of the board." />
 
 <Nav here="calccharger" />
 
 <main id="main">
-	<CalcTitle />
+	<CalcHero />
 
 	<div class="wrap intro">
 		<p class="crumb label">
