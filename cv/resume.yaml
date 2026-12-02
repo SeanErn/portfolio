@@ -45,9 +45,9 @@ cv:
         location: Remote
         summary:
         highlights:
-          - Expand Speechify's text-to-speech to more platforms
-          - Build internal AI tooling and automation for engineering teams
-          - Set up and manage the machines and VMs that tooling runs on
+          - Expanded Speechify's text-to-speech to more platforms
+          - Built internal AI tooling and automation for engineering teams
+          - Set up and managed the machines and VMs that tooling runs on
       - company: QuestNav
         position: Lead Maintainer
         date:
