@@ -9,6 +9,28 @@ This file and `SITE_COPY.md` live on the WIP branch `wip/before-copy-rewrite`, n
 
 ---
 
+## Quick start on the new computer (for Sean)
+
+1. Clone the repo, switch to the WIP branch, and install:
+
+   ```bash
+   git clone https://github.com/SeanErn/portfolio.git
+   ```
+
+   ```bash
+   cd portfolio && git switch wip/before-copy-rewrite && npm ci
+   ```
+
+   All current work is on that branch. `main` is the live site and is still at `9b2b9c3`.
+2. Rewrite the copy in `SITE_COPY.md` (fill in the "Yours:" lines; leave a line blank to keep the current text).
+3. Open the new agent in that `portfolio` folder and give it the prompt in §0.
+4. Once your copy is applied and you've approved it, the agent merges the branch into `main` and pushes. **That
+   push updates the live site**, so it should ask you first.
+
+Pushing to `wip/before-copy-rewrite` (or any branch other than `main`) runs no CI and doesn't deploy.
+
+---
+
 ## 0. Prompt to give the next agent
 
 > You're picking up my one-page SvelteKit portfolio (repo `SeanErn/portfolio`, live at https://sean.ernstes.dev).
