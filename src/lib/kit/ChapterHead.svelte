@@ -7,17 +7,17 @@
 		ref,
 		org,
 		role,
-		when,
+		when = '',
 		where = '',
 		compact = false
-	}: { ref: string; org: string; role: string; when: string; where?: string; compact?: boolean } = $props();
+	}: { ref: string; org: string; role: string; when?: string; where?: string; compact?: boolean } = $props();
 </script>
 
 <header class="head" class:compact>
 	<p class="mono ref"><i class="via" aria-hidden="true"></i>{ref}</p>
 	<h2>{org}</h2>
 	<p class="role">{role}</p>
-	<p class="mono meta">{when}{#if where}<span>·</span>{where}{/if}</p>
+	{#if when}<p class="mono meta">{when}{#if where}<span>·</span>{where}{/if}</p>{/if}
 </header>
 
 <style>

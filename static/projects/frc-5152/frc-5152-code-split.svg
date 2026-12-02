@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="641" viewBox="0 0 1100 641" font-family="'Inter Tight', 'Helvetica Neue', Helvetica, Arial, sans-serif">
+  <!-- Drawn from FRC5152_PAGE ("The code"): each piece of hardware sits behind an interface with a real and a simulated version. -->
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0f1712"/></marker>
+  </defs>
+  <rect width="1100" height="641" fill="#fff"/>
+  <text x="48" y="62" font-size="26" font-weight="700" fill="#0f1712" letter-spacing="-0.5">How the code is split</text>
+
+  <!-- subsystem -->
+  <rect x="370" y="104" width="360" height="96" fill="#fff" stroke="#0f1712" stroke-width="3"/>
+  <text x="550" y="148" font-size="28" font-weight="750" fill="#0f1712" text-anchor="middle" letter-spacing="-0.6">Subsystem</text>
+  <text x="550" y="178" font-size="18" fill="#4e5a51" text-anchor="middle">what the robot does</text>
+
+  <line x1="550" y1="200" x2="550" y2="252" stroke="#0f1712" stroke-width="2.5" marker-end="url(#a)"/>
+
+  <!-- the interface -->
+  <rect x="320" y="256" width="460" height="96" fill="#f6efe1" stroke="#9a6b17" stroke-width="4"/>
+  <text x="550" y="300" font-size="28" font-weight="750" fill="#0f1712" text-anchor="middle" letter-spacing="-0.6">Hardware interface</text>
+  <text x="550" y="330" font-size="18" fill="#7a5411" text-anchor="middle">the same calls either way</text>
+
+  <path d="M470 352 V392 H300 V432" fill="none" stroke="#0f1712" stroke-width="2.5" marker-end="url(#a)"/>
+  <path d="M630 352 V392 H800 V432" fill="none" stroke="#0f1712" stroke-width="2.5" marker-end="url(#a)"/>
+
+  <!-- the two versions -->
+  <rect x="110" y="436" width="380" height="96" fill="#fff" stroke="#0f1712" stroke-width="3"/>
+  <text x="300" y="480" font-size="28" font-weight="750" fill="#0f1712" text-anchor="middle" letter-spacing="-0.6">Real version</text>
+  <text x="300" y="510" font-size="18" fill="#4e5a51" text-anchor="middle">motors and sensors</text>
+
+  <rect x="610" y="436" width="380" height="96" fill="#fff" stroke="#0f1712" stroke-width="3" stroke-dasharray="10 7"/>
+  <text x="800" y="480" font-size="28" font-weight="750" fill="#0f1712" text-anchor="middle" letter-spacing="-0.6">Simulated version</text>
+  <text x="800" y="510" font-size="18" fill="#4e5a51" text-anchor="middle">no robot needed</text>
+
+  <text x="300" y="578" font-size="15" font-weight="650" fill="#4e5a51" text-anchor="middle" letter-spacing="1.4">ON THE ROBOT</text>
+  <text x="800" y="578" font-size="15" font-weight="650" fill="#4e5a51" text-anchor="middle" letter-spacing="1.4">ON A LAPTOP</text>
+</svg>

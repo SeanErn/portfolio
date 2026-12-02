@@ -1,31 +1,21 @@
 <script lang="ts">
 	/**
-	 * U1 · Speechify. One pinned scene in three movements:
-	 *   1. a sentence is read aloud, word by word, while its waveform is recorded underneath;
-	 *   2. the analog trace collapses to a single line that fans out into six logic channels;
-	 *   3. a logic-analyzer capture of the Firefox extension's build-to-release run under a sweeping cursor.
-	 * Everything is a pure function of the scroll progress p.
+	 * U1 · Speechify. A sentence is read aloud, word by word, while its waveform is recorded
+	 * underneath; once it has been read, the project caption comes in. Not scroll-driven: the clip
+	 * plays once, in real time, the first time the section is half on screen, then rests on its last
+	 * frame. Reduced motion shows that last frame straight away; under /lab the forced progress is
+	 * the playback position. Everything is a pure function of the playback time t.
 	 */
-	import Pinned from '../kit/Pinned.svelte';
+	import { getContext, onMount } from 'svelte';
 	import ChapterHead from '../kit/ChapterHead.svelte';
 	import { chapters, speechify as data } from '../content';
-	import { seg, lerp, ease, easeOut } from '../kit/motion';
+	import { FORCED_PROGRESS, seg, ease } from '../kit/motion';
 
 	const ref = chapters.find((c) => c.id === 'speechify')!.ref;
 
-	// ---- timeline (fractions of p) -------------------------------------------------------------
-	const READ_A = 0.04;
-	const READ_B = 0.42;
-	const FLAT_A = 0.44;
-	const FLAT_B = 0.52;
-	const FAN_A = 0.5;
-	const FAN_B = 0.6;
-	const CAP_A = 0.61;
-	const CAP_B = 0.93;
-
 	// ---- the sentence and its (illustrative) word timings --------------------------------------
 	const SENTENCE =
-		'I just joined Speechify as a software engineer, and I lead the Firefox extension.';
+		"I'm a software engineer at Speechify, and I helped bring its text-to-speech to more platforms.";
 	/** Length of the read-aloud clip in seconds (≈180 words a minute). */
 	const DUR = 5;
 
@@ -58,6 +48,47 @@
 	/** Word-tier boundaries (contiguous intervals, split in the middle of each pause), Praat-style. */
 	const BOUNDS = WORDS.map((w, i) => (i ? (WORDS[i - 1].t1 + w.t0) / 2 : w.t0)).concat(END);
 
+	// ---- playback timeline (seconds) -----------------------------------------------------------
+	/** The playhead fades in, then the clip plays, then the caption fades in. */
+	const READ_A = 0.3;
+	const READ_B = READ_A + DUR;
+	const CAP_A = READ_B + 0.2;
+	const CAP_B = CAP_A + 0.7;
+
+	const forced = getContext<number | undefined>(FORCED_PROGRESS);
+	let t = $state(forced !== undefined ? forced * CAP_B : 0);
+	let root: HTMLElement;
+
+	onMount(() => {
+		if (forced !== undefined) return;
+		if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+			t = CAP_B;
+			return;
+		}
+		let raf = 0;
+		const play = () => {
+			const start = performance.now();
+			const tick = (now: number) => {
+				t = Math.min(CAP_B, (now - start) / 1000);
+				if (t < CAP_B) raf = requestAnimationFrame(tick);
+			};
+			raf = requestAnimationFrame(tick);
+		};
+		const io = new IntersectionObserver(
+			(entries) => {
+				if (!entries.some((e) => e.isIntersecting)) return;
+				io.disconnect();
+				play();
+			},
+			{ threshold: 0.5 }
+		);
+		io.observe(root);
+		return () => {
+			io.disconnect();
+			cancelAnimationFrame(raf);
+		};
+	});
+
 	/** Deterministic pseudo-random 0..1. */
 	const rnd = (i: number) => {
 		const x = Math.sin(i * 127.1 + 311.7) * 43758.5453;
@@ -78,23 +109,12 @@
 		return 0.035;
 	};
 
-	// ---- the extension's pipeline capture (time in arbitrary units, 0..10) ---------------------------------
-	const SPAN = 10;
-	const CH = [
-		{ id: 'D0', name: 'PUSH', hi: [[0.4, 0.7]] },
-		{ id: 'D1', name: 'BUILD', hi: [[0.9, 3.4]] },
-		{ id: 'D2', name: 'TEST', hi: [[3.6, 6.2]] },
-		{ id: 'D3', name: 'LINT', hi: [[3.6, 4.9]] },
-		{ id: 'D4', name: 'SIGN', hi: [[6.4, 7.6]] },
-		{ id: 'D5', name: 'RELEASE', hi: [[7.8, 8.3], [8.5, 9.0], [9.2, 9.7]] }
-	] as const;
-	const T_FIRST = 0.4;
-	const T_LAST = 9.7;
-
 	// ---- geometry ------------------------------------------------------------------------------
 	let W = $state(0);
 	let H = $state(0);
 	let stageW = $state(1440);
+	/** Size of the instrument's mono type: 10.5px, growing a little on wide screens (to 13px at 2500). */
+	const inst = $derived(Math.min(13, Math.max(10.5, 4 + stageW * 0.0036)));
 
 	const g = $derived.by(() => {
 		const w = Math.max(W, 240);
@@ -104,8 +124,7 @@
 		const x1 = w - 4;
 		const rulerY = 22;
 		const top = 34;
-		const bottom = h - (narrow ? 30 : 36);
-		const rowH = (bottom - top) / CH.length;
+		const bottom = h - 8;
 		const cy = top + (bottom - top) * 0.42;
 		const amp = (bottom - top) * 0.34;
 		return {
@@ -117,13 +136,11 @@
 			rulerY,
 			top,
 			bottom,
-			rowH,
 			cy,
 			amp,
 			tier0: bottom - 24,
 			tier1: bottom - 2,
-			xs: (t: number) => x0 + (t / DUR) * (x1 - x0),
-			xt: (t: number) => x0 + (t / SPAN) * (x1 - x0)
+			xs: (t: number) => x0 + (t / DUR) * (x1 - x0)
 		};
 	});
 
@@ -140,6 +157,41 @@
 		return d;
 	});
 
+	/** Glyph advance of the word tier's mono, which is 1px under `inst` (IBM Plex Mono is 0.6em). */
+	const glyph = $derived(0.6 * (inst - 1));
+
+	/** Word-tier cells and their labels, each centred on its cell but kept inside the plot. */
+	const cells = $derived(
+		WORDS.map((w, i) => {
+			const a = g.xs(BOUNDS[i]);
+			const b = g.xs(BOUNDS[i + 1]);
+			const text = w.text.replace(/[,.]$/, '').toLowerCase();
+			const lw = text.length * glyph;
+			const x = Math.min(Math.max((a + b) / 2, g.x0 + lw / 2), g.x1 - lw / 2);
+			return { a, b, text, lw, x };
+		})
+	);
+
+	type Cell = (typeof cells)[number];
+	/** Two labels clash when they would come within 4px of each other. */
+	const clash = (p: Cell, q: Cell) => Math.abs(p.x - q.x) < (p.lw + q.lw) / 2 + 4;
+
+	/**
+	 * The labels that rest on the tier: as many as fit without clashing, the ones that overhang
+	 * their cell least first. A label may overhang into a neighbouring cell whose own label is off.
+	 */
+	const shown = $derived.by(() => {
+		const over = (c: Cell) => c.lw - (c.b - c.a);
+		const order = cells.map((_, i) => i).sort((i, j) => over(cells[i]) - over(cells[j]));
+		const on = cells.map(() => false);
+		for (const i of order) on[i] = !cells.some((c, j) => on[j] && clash(c, cells[i]));
+		return on;
+	});
+
+	/** The current word's label always shows, hiding any resting label it clashes with. */
+	const labelOn = (i: number, cur: number) =>
+		i === cur || (shown[i] && (!cells[cur] || !clash(cells[i], cells[cur])));
+
 	const ticks = $derived.by(() => {
 		const out: { x: number; major: boolean; i: number }[] = [];
 		for (let i = 0; i <= 50; i++) out.push({ x: g.x0 + (i / 50) * (g.x1 - g.x0), major: i % 5 === 0, i: i / 5 });
@@ -147,294 +199,141 @@
 	});
 
 	// ---- per-frame state -----------------------------------------------------------------------
-	const lowY = (i: number) => g.top + g.rowH * (i + 1) - g.rowH * 0.24;
-	const hiAmp = () => g.rowH * 0.46;
-
-	function trace(hi: readonly (readonly number[])[], tc: number, L: number, a: number) {
-		let d = `M${g.x0},${L.toFixed(1)}`;
-		let fill = '';
-		for (const [s, e] of hi) {
-			if (s >= tc) break;
-			const xs = g.xt(s).toFixed(1);
-			const xe = g.xt(Math.min(e, tc)).toFixed(1);
-			d += `H${xs}V${(L - a).toFixed(1)}H${xe}`;
-			fill += `M${xs},${(L - a).toFixed(1)}H${xe}V${L.toFixed(1)}H${xs}Z`;
-			if (e >= tc) return { d, fill };
-			d += `V${L.toFixed(1)}`;
-		}
-		d += `H${g.xt(tc).toFixed(1)}`;
-		return { d, fill };
-	}
-
-	function frame(p: number) {
-		// 1. read-along
-		const rt = seg(p, READ_A, READ_B) * DUR;
+	function frame(t: number) {
+		const rt = seg(t, READ_A, READ_B) * DUR;
 		let cur = -1;
 		for (let i = 0; i < WORDS.length; i++) if (WORDS[i].t0 <= rt) cur = i;
 		const spoken = rt >= END;
-		const playX = g.xs(rt);
-		// 2. hand-off
-		const flat = ease(seg(p, FLAT_A, FLAT_B));
-		const fan = ease(seg(p, FAN_A, FAN_B));
-		// 3. capture
-		const cap = seg(p, CAP_A, CAP_B);
-		const tc = cap * SPAN;
-		const capX = g.xt(tc);
-		const a = hiAmp() * fan;
-		const rows = CH.map((c, i) => {
-			const L = lerp(g.cy, lowY(i), fan);
-			const on = cap > 0 && c.hi.some(([s, e]) => tc >= s && tc < e);
-			return { ...c, L, on, ...trace(c.hi, tc, L, a) };
-		});
-		const active = rows.filter((r) => r.on).map((r) => r.name);
 
-		let status: string;
-		let readout: string;
-		if (p <= READ_A) {
-			status = 'Armed';
-			readout = `t 0.00 s`;
-		} else if (p < FLAT_A) {
-			status = spoken ? 'Stop' : 'Play';
-			readout = `t ${rt.toFixed(2)} s · word ${String(cur + 1).padStart(2, '0')}/${WORDS.length}`;
-		} else if (p < CAP_A) {
-			status = 'Trig';
-			readout = 'A0 → D0–D5';
-		} else if (p < CAP_B) {
-			status = 'Run';
-			readout = `T+${tc.toFixed(2)} · ${active.length ? active.join(' + ') : 'idle'}`;
-		} else {
-			status = 'Stop';
-			readout = `T+${SPAN.toFixed(2)} · done`;
-		}
-
+		const armed = t <= READ_A;
 		return {
 			rt,
 			cur: spoken ? WORDS.length : cur,
-			playX,
-			playOn: seg(p, READ_A - 0.02, READ_A) * (1 - seg(p, FLAT_A, FLAT_A + 0.04)),
-			flat,
-			fan,
-			waveOn: 1 - seg(p, FAN_A + 0.02, FAN_A + 0.06),
-			secOn: 1 - seg(p, FLAT_A, FLAT_A + 0.04),
-			stepOn: seg(p, FAN_B - 0.04, FAN_B),
-			voiceOn: 1 - seg(p, FLAT_A, FLAT_A + 0.05),
-			busOn: 1 - seg(p, CAP_A, CAP_A + 0.06),
-			tierOn: 1 - ease(seg(p, FLAT_A, FLAT_A + 0.05)),
-			gridOn: ease(seg(p, FAN_A + 0.04, FAN_B)),
-			cap,
-			tc,
-			capX,
-			capOn: seg(p, CAP_A - 0.02, CAP_A),
-			rows,
-			digital: p >= FAN_A,
-			running: (p > READ_A && !spoken && p < FLAT_A) || (p > CAP_A && p < CAP_B),
-			status,
-			readout,
-			trig: tc >= T_FIRST,
-			dim: easeOut(seg(p, CAP_B, CAP_B + 0.05)),
-			capIn: ease(seg(p, 0.56, 0.68))
+			playX: g.xs(rt),
+			playOn: seg(t, 0, READ_A),
+			running: !armed && !spoken,
+			status: armed ? 'Armed' : spoken ? 'Stop' : 'Play',
+			readout: armed
+				? 't 0.00 s'
+				: `t ${rt.toFixed(2)} s · word ${String(cur + 1).padStart(2, '0')}/${WORDS.length}`,
+			capIn: ease(seg(t, CAP_A, CAP_B))
 		};
 	}
 
 	const fmtClock = (t: number) => `0:${t.toFixed(1).padStart(4, '0')}`;
+
+	const f = $derived(frame(t));
 </script>
 
-<div class="chapter" id="speechify" data-chapter="speechify">
-	<Pinned length={280}>
-		{#snippet children(p)}
-			{@const f = frame(p)}
-			<div class="wrap" bind:clientWidth={stageW} style:--capin={f.capIn}>
-				<div class="head">
-					<ChapterHead {ref} org={data.org} role={data.role} when={data.when} where={data.where} compact={stageW < 700} />
-				</div>
+<section class="chapter" id="speechify" data-chapter="speechify" bind:this={root}>
+	<div class="wrap" bind:clientWidth={stageW} style:--capin={f.capIn} style:--inst="{inst}px">
+		<div class="head">
+			<ChapterHead {ref} org={data.org} role={data.role} when={data.when} where={data.where} compact={stageW < 700} />
+		</div>
 
-				<div class="copy">
-					<div class="read">
-						<p class="mono label">
-							<span>Read aloud</span>
-							<span class="clock">{fmtClock(f.rt)} / {fmtClock(DUR)}</span>
-						</p>
-						<p class="sentence">
-							{#each WORDS as w, i}<span class="w" class:done={i < f.cur} class:now={i === f.cur}
-									>{w.text}</span
-								>{' '}{/each}
-						</p>
-					</div>
-					<div class="cap" style:opacity={f.capIn} style:transform="translateY({(1 - f.capIn) * 12}px)">
-						<p class="mono label"><span class="k">Project</span><span>Lead</span></p>
-						<p class="lead">Firefox extension.</p>
-						<p class="body">
-							Speechify in Firefox: the add-on that reads any web page aloud. I'm the engineer leading
-							it.
-						</p>
-					</div>
-				</div>
-
-				<figure class="scope">
-					<div class="bar mono">
-						<span class="mode">
-							{#if f.digital}D0–D5 · Pipeline · 6 ch logic{:else}A0 · Voice · 1 ch analog{/if}
-						</span>
-						<span class="status" class:run={f.running}><i></i>{f.status}</span>
-						<span class="readout">{f.readout}</span>
-					</div>
-
-					<div class="plot" bind:clientWidth={W} bind:clientHeight={H}>
-						<svg width={g.w} height={g.h} viewBox="0 0 {g.w} {g.h}" aria-hidden="true">
-							<defs>
-								<pattern id="u1-hatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-									<line x1="0" y1="0" x2="0" y2="5" class="hatch" />
-								</pattern>
-								<clipPath id="u1-rec"><rect x={g.x0} y="0" width={Math.max(0, f.playX - g.x0)} height={g.h} /></clipPath>
-							</defs>
-
-							<!-- ruler -->
-							<g class="ruler">
-								<line x1={g.x0} x2={g.x1} y1={g.rulerY} y2={g.rulerY} class="axis" />
-								{#each ticks as t}
-									<line x1={t.x} x2={t.x} y1={g.rulerY} y2={g.rulerY - (t.major ? 7 : 3)} class="axis" />
-									{#if t.major && (!g.narrow || t.i % 2 === 0)}
-										<text
-											x={t.x}
-											y={g.rulerY - 11}
-											class="num"
-											text-anchor={t.i === 0 ? 'start' : t.i === 10 ? 'end' : 'middle'}
-											style:opacity={f.secOn}>{(t.i * 0.5).toFixed(1)}</text
-										>
-										<text
-											x={t.x}
-											y={g.rulerY - 11}
-											class="num"
-											text-anchor={t.i === 0 ? 'start' : t.i === 10 ? 'end' : 'middle'}
-											style:opacity={f.stepOn}>{t.i}</text
-										>
-									{/if}
-								{/each}
-								<text x="0" y={g.rulerY - 11} class="lbl dim" style:opacity={f.secOn}>t / s</text>
-								<text x="0" y={g.rulerY - 11} class="lbl dim" style:opacity={f.stepOn}>{g.narrow ? 'T' : 'T / step'}</text>
-								{#if f.trig}
-									<g transform="translate({g.xt(T_FIRST)} {g.rulerY})">
-										<path d="M-4,-8 L4,-8 L0,-1 Z" class="trig" />
-									</g>
-								{/if}
-							</g>
-
-							<!-- grid: dotted verticals on the majors, hairlines between channels -->
-							<g opacity={f.gridOn}>
-								{#each ticks as t}
-									{#if t.major && t.i > 0}
-										<line x1={t.x} x2={t.x} y1={g.top} y2={g.bottom} class="grid" />
-									{/if}
-								{/each}
-								{#each CH as _, i}
-									<line x1="0" x2={g.x1} y1={g.top + g.rowH * (i + 1)} y2={g.top + g.rowH * (i + 1)} class="sep" />
-								{/each}
-							</g>
-
-							<!-- 1. analog: ghost of the whole clip, the recorded part, the word tier -->
-							<g opacity={f.waveOn} transform="translate(0 {g.cy}) scale(1 {Math.max(0.001, 1 - f.flat)}) translate(0 {-g.cy})">
-								<path d={wave} class="wave ghost" />
-								<path d={wave} class="wave" clip-path="url(#u1-rec)" />
-							</g>
-							{#if f.flat > 0 && f.fan < 1}
-								<line x1={g.x0} x2={g.x1} y1={g.cy} y2={g.cy} class="bus" opacity={f.flat * (1 - Math.min(1, f.fan * 3))} />
-							{/if}
-
-							<g class="tier" opacity={f.tierOn}>
-								<line x1={g.x0} x2={g.x1} y1={g.tier0} y2={g.tier0} class="sep" />
-								<line x1={g.x0} x2={g.x1} y1={g.tier1} y2={g.tier1} class="sep" />
-								{#each WORDS as w, i}
-									{@const a = g.xs(BOUNDS[i])}
-									{@const b = g.xs(BOUNDS[i + 1])}
-									<line x1={a} x2={a} y1={g.tier0} y2={g.tier1} class="axis" />
-									{#if i === WORDS.length - 1}<line x1={b} x2={b} y1={g.tier0} y2={g.tier1} class="axis" />{/if}
-									{#if i === f.cur}
-										<rect x={a} y={g.tier1 - 2} width={b - a} height="2" class="cur" />
-									{/if}
-									{#if b - a > w.text.replace(/[,.]$/, '').length * 5.5 + 4}
-										<text
-											x={(a + b) / 2}
-											y={g.tier1 - 7}
-											text-anchor="middle"
-											class="word"
-											class:said={i < f.cur}
-											class:saying={i === f.cur}>{w.text.replace(/[,.]$/, '').toLowerCase()}</text
-										>
-									{/if}
-								{/each}
-								<text x="0" y={g.tier1 - 7} class="lbl dim">words</text>
-							</g>
-
-							<text x="0" y={g.cy + 4} class="lbl" style:opacity={f.voiceOn}><tspan class="dim">A0</tspan> voice</text>
-
-							<!-- playhead -->
-							{#if f.playOn > 0}
-								<g opacity={f.playOn}>
-									<line x1={f.playX} x2={f.playX} y1={g.rulerY} y2={g.tier1} class="cursor" />
-									<path d="M{f.playX - 4},{g.rulerY} L{f.playX + 4},{g.rulerY} L{f.playX},{g.rulerY + 6} Z" class="trig" />
-								</g>
-							{/if}
-
-							<!-- 2–3. logic channels -->
-							{#if f.fan > 0}
-								{#each f.rows as r}
-									<g opacity={f.fan}>
-										{#if r.fill}<path d={r.fill} class="fill" />{/if}
-										<path d={r.d} class="sig" class:on={r.on} />
-										<line x1={f.capX} x2={g.x1} y1={r.L} y2={r.L} class="idle" />
-										{#if f.busOn > 0}
-											<line x1={f.capX} x2={g.x1} y1={r.L} y2={r.L} class="bus" style:opacity={f.busOn} />
-										{/if}
-										<text x="0" y={r.L - g.rowH * 0.12} class="lbl" class:on={r.on}
-											>{#if !g.narrow}<tspan class="dim">{r.id + '\u00a0'}</tspan>{/if}{r.name}</text
-										>
-										<text x={g.x0 - 12} y={r.L - g.rowH * 0.12} class="lbl val" class:on={r.on} text-anchor="end"
-											>{r.on ? 1 : 0}</text
-										>
-									</g>
-								{/each}
-								<line x1={g.x0 - 4} x2={g.x0 - 4} y1={g.top} y2={g.bottom} class="sep" opacity={f.gridOn} />
-							{/if}
-
-							<!-- capture cursor -->
-							{#if f.capOn > 0}
-								<g opacity={f.capOn}>
-									<line x1={f.capX} x2={f.capX} y1={g.rulerY} y2={g.bottom} class="cursor" />
-									<path d="M{f.capX - 4},{g.rulerY} L{f.capX + 4},{g.rulerY} L{f.capX},{g.rulerY + 6} Z" class="trig" />
-								</g>
-							{/if}
-
-							<!-- dimension: first edge to last edge -->
-							{#if f.dim > 0}
-								{@const xa = g.xt(T_FIRST)}
-								{@const xb = g.xt(T_LAST)}
-								{@const xm = lerp(xa, xb, 0.5)}
-								{@const half = ((xb - xa) / 2) * f.dim}
-								{@const y = g.bottom + (g.narrow ? 15 : 18)}
-								<g opacity={f.dim}>
-									<line x1={xa} x2={xa} y1={lowY(0) + 3} y2={y + 5} class="ext" />
-									<line x1={xb} x2={xb} y1={lowY(CH.length - 1) + 3} y2={y + 5} class="ext" />
-									<line x1={xm - half} x2={xm + half} y1={y} y2={y} class="dimline" />
-									<path d="M{xm - half + 6},{y - 3} L{xm - half},{y} L{xm - half + 6},{y + 3}" class="dimline" />
-									<path d="M{xm + half - 6},{y - 3} L{xm + half},{y} L{xm + half - 6},{y + 3}" class="dimline" />
-									<text x={xm} y={y + 3.5} text-anchor="middle" class="lbl dimtext">push to release</text>
-								</g>
-							{/if}
-						</svg>
-					</div>
-
-					<figcaption class="mono">
-						<span>Fig. 1 — Voice in, add-on out</span>
-					</figcaption>
-				</figure>
+		<div class="copy">
+			<div class="read">
+				<p class="mono label">
+					<span>Read aloud</span>
+					<span class="clock">{fmtClock(f.rt)} / {fmtClock(DUR)}</span>
+				</p>
+				<p class="sentence">
+					{#each WORDS as w, i}<span class="w" class:done={i < f.cur} class:now={i === f.cur}
+							>{w.text}</span
+						>{' '}{/each}
+				</p>
 			</div>
-		{/snippet}
-	</Pinned>
-</div>
+			<div class="cap">
+				<p class="mono label"><span class="k">Role</span><span>Software engineer</span></p>
+				<p class="lead">More platforms.</p>
+				<p class="body">
+					Speechify reads text out loud. I helped bring it to more platforms, and I built internal
+					AI tools for the engineering teams.
+				</p>
+			</div>
+		</div>
+
+		<figure class="scope">
+			<div class="bar mono">
+				<span class="mode">A0 · Voice · 1 ch analog</span>
+				<span class="status" class:run={f.running}><i></i>{f.status}</span>
+				<span class="readout">{f.readout}</span>
+			</div>
+
+			<div class="plot" bind:clientWidth={W} bind:clientHeight={H}>
+				<svg width={g.w} height={g.h} viewBox="0 0 {g.w} {g.h}" aria-hidden="true">
+					<defs>
+						<clipPath id="u1-rec"><rect x={g.x0} y="0" width={Math.max(0, f.playX - g.x0)} height={g.h} /></clipPath>
+					</defs>
+
+					<!-- ruler -->
+					<g class="ruler">
+						<line x1={g.x0} x2={g.x1} y1={g.rulerY} y2={g.rulerY} class="axis" />
+						{#each ticks as t}
+							<line x1={t.x} x2={t.x} y1={g.rulerY} y2={g.rulerY - (t.major ? 7 : 3)} class="axis" />
+							{#if t.major && (!g.narrow || t.i % 2 === 0)}
+								<text
+									x={t.x}
+									y={g.rulerY - 11}
+									class="num"
+									text-anchor={t.i === 0 ? 'start' : t.i === 10 ? 'end' : 'middle'}>{(t.i * 0.5).toFixed(1)}</text
+								>
+							{/if}
+						{/each}
+						<text x="0" y={g.rulerY - 11} class="lbl dim">t / s</text>
+					</g>
+
+					<!-- ghost of the whole clip, the recorded part, the word tier -->
+					<path d={wave} class="wave ghost" />
+					<path d={wave} class="wave" clip-path="url(#u1-rec)" />
+
+					<g class="tier">
+						<line x1={g.x0} x2={g.x1} y1={g.tier0} y2={g.tier0} class="sep" />
+						<line x1={g.x0} x2={g.x1} y1={g.tier1} y2={g.tier1} class="sep" />
+						{#each cells as c, i}
+							<line x1={c.a} x2={c.a} y1={g.tier0} y2={g.tier1} class="axis" />
+							{#if i === cells.length - 1}<line x1={c.b} x2={c.b} y1={g.tier0} y2={g.tier1} class="axis" />{/if}
+							{#if i === f.cur}
+								<rect x={c.a} y={g.tier1 - 2} width={c.b - c.a} height="2" class="cur" />
+							{/if}
+							{#if labelOn(i, f.cur)}
+								<text
+									x={c.x}
+									y={g.tier1 - 7}
+									text-anchor="middle"
+									class="word"
+									class:said={i < f.cur}
+									class:saying={i === f.cur}>{c.text}</text
+								>
+							{/if}
+						{/each}
+						<text x="0" y={g.tier1 - 7} class="lbl dim">words</text>
+					</g>
+
+					<text x="0" y={g.cy + 4} class="lbl"><tspan class="dim">A0</tspan> voice</text>
+
+					<!-- playhead -->
+					{#if f.playOn > 0}
+						<g opacity={f.playOn}>
+							<line x1={f.playX} x2={f.playX} y1={g.rulerY} y2={g.tier1} class="cursor" />
+							<path d="M{f.playX - 4},{g.rulerY} L{f.playX + 4},{g.rulerY} L{f.playX},{g.rulerY + 6} Z" class="trig" />
+						</g>
+					{/if}
+				</svg>
+			</div>
+
+			<figcaption class="mono">
+				<span>Fig. 1 — Read aloud</span>
+			</figcaption>
+		</figure>
+	</div>
+</section>
 
 <style>
+	/* one screen tall */
 	.wrap {
-		height: 100%;
+		height: 100vh;
+		height: 100svh;
 		display: grid;
 		grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.38fr);
 		grid-template-rows: auto minmax(0, 1fr);
@@ -451,18 +350,23 @@
 	/* ---- copy ---- */
 	.copy {
 		grid-area: copy;
-		display: flex;
-		flex-direction: column;
-		justify-content: space-between;
-		gap: 28px;
+		display: grid;
+		/* the caption sits at the foot of the column, but never more than 16rem under the sentence */
+		grid-template-rows: auto minmax(28px, 16rem) auto;
+		align-content: start;
 		padding-top: 40px;
 		min-height: 0;
+	}
+	.cap {
+		grid-row: 3;
+		opacity: var(--capin);
+		transform: translateY(calc((1 - var(--capin)) * 12px));
 	}
 	.label {
 		display: flex;
 		justify-content: space-between;
 		gap: 16px;
-		font-size: 10.5px;
+		font-size: var(--inst);
 		color: var(--ink-2);
 		padding-bottom: 8px;
 		margin-bottom: 14px;
@@ -472,7 +376,8 @@
 		font-variant-numeric: tabular-nums;
 	}
 	.sentence {
-		font-size: clamp(1.45rem, 2.35vw, 2.25rem);
+		/* min(vw, vh): keeps growing on large screens without overflowing short, wide ones */
+		font-size: clamp(1.45rem, min(2.35vw, 4.2vh), 3.25rem);
 		font-stretch: 78%;
 		font-weight: 600;
 		line-height: 1.16;
@@ -500,7 +405,7 @@
 		color: var(--accent);
 	}
 	.lead {
-		font-size: clamp(2.4rem, 4.2vw, 3.8rem);
+		font-size: clamp(2.4rem, min(4.2vw, 7.5vh), 5.5rem);
 		font-stretch: 62%;
 		font-weight: 800;
 		line-height: 0.9;
@@ -509,7 +414,7 @@
 	.body {
 		margin-top: 10px;
 		max-width: 40ch;
-		font-size: 1rem;
+		font-size: clamp(1rem, 0.75vw, 1.25rem);
 		line-height: 1.42;
 		color: var(--ink-2);
 	}
@@ -531,7 +436,7 @@
 		gap: 4px 16px;
 		padding: 9px 0 10px;
 		border-bottom: 1px solid var(--rule);
-		font-size: 10.5px;
+		font-size: var(--inst);
 		font-variant-numeric: tabular-nums;
 	}
 	.mode {
@@ -579,12 +484,9 @@
 		overflow: visible;
 	}
 	figcaption {
-		display: flex;
-		justify-content: space-between;
-		gap: 16px;
 		padding: 9px 0;
 		border-top: 1px solid var(--rule);
-		font-size: 10px;
+		font-size: calc(var(--inst) - 0.5px);
 		color: var(--ink-2);
 	}
 
@@ -593,12 +495,6 @@
 		stroke: var(--ink);
 		stroke-width: 1;
 	}
-	.grid {
-		stroke: var(--ink);
-		stroke-opacity: 0.28;
-		stroke-width: 1;
-		stroke-dasharray: 1 4;
-	}
 	.sep {
 		stroke: var(--rule);
 		stroke-width: 1;
@@ -606,14 +502,14 @@
 	.num,
 	.lbl {
 		font-family: var(--mono);
-		font-size: 10.5px;
+		font-size: var(--inst);
 		letter-spacing: 0.04em;
 		fill: var(--ink);
 		font-variant-numeric: tabular-nums;
 	}
 	.num {
 		fill: var(--ink-2);
-		font-size: 10px;
+		font-size: calc(var(--inst) - 0.5px);
 	}
 	.lbl {
 		text-transform: uppercase;
@@ -622,15 +518,6 @@
 	.lbl.dim {
 		fill: var(--ink-2);
 		opacity: 0.8;
-	}
-	.lbl.on {
-		fill: var(--accent);
-	}
-	.lbl.val {
-		fill: var(--ink-2);
-	}
-	.lbl.val.on {
-		fill: var(--accent);
 	}
 	.wave {
 		fill: none;
@@ -642,23 +529,23 @@
 	.wave.ghost {
 		stroke-opacity: 0.16;
 	}
-	.bus {
-		stroke: var(--ink);
-		stroke-width: 1.25;
-	}
 	.word {
 		font-family: var(--mono);
-		font-size: 9.5px;
+		font-size: calc(var(--inst) - 1px);
 		fill: var(--ink-2);
-		opacity: 0.55;
+		fill-opacity: 0.55;
+		/* a paper halo, so a label that overhangs its cell reads over the boundary tick */
+		stroke: var(--paper);
+		stroke-width: 3px;
+		paint-order: stroke;
 	}
 	.word.said {
 		fill: var(--ink);
-		opacity: 1;
+		fill-opacity: 1;
 	}
 	.word.saying {
 		fill: var(--accent);
-		opacity: 1;
+		fill-opacity: 1;
 	}
 	.cur,
 	.trig {
@@ -667,43 +554,6 @@
 	.cursor {
 		stroke: var(--accent);
 		stroke-width: 1;
-	}
-	.sig {
-		fill: none;
-		stroke: var(--ink);
-		stroke-width: 1.25;
-		stroke-linejoin: miter;
-	}
-	.fill {
-		fill: url(#u1-hatch);
-	}
-	.hatch {
-		stroke: var(--ink);
-		stroke-opacity: 0.22;
-		stroke-width: 1;
-	}
-	.idle {
-		stroke: var(--ink);
-		stroke-opacity: 0.35;
-		stroke-width: 1;
-		stroke-dasharray: 1 3;
-	}
-	.ext {
-		stroke: var(--ink);
-		stroke-opacity: 0.5;
-		stroke-width: 0.75;
-		stroke-dasharray: 2 2;
-	}
-	.dimline {
-		fill: none;
-		stroke: var(--ink);
-		stroke-width: 0.9;
-	}
-	.dimtext {
-		paint-order: stroke;
-		stroke: var(--paper);
-		stroke-width: 8px;
-		stroke-linejoin: round;
 	}
 
 	/* ---- phone / narrow ---- */
@@ -717,15 +567,19 @@
 			padding-bottom: 26px;
 		}
 		.copy {
-			display: grid;
+			grid-template-rows: none;
 			padding-top: 0;
 		}
+		/* stacked in one cell, so the sentence fades out before the caption fades in */
 		.read,
 		.cap {
 			grid-area: 1 / 1;
 		}
 		.read {
-			opacity: calc(1 - var(--capin));
+			opacity: clamp(0, 1 - 2 * var(--capin), 1);
+		}
+		.cap {
+			opacity: clamp(0, 2 * var(--capin) - 1, 1);
 		}
 		.sentence {
 			max-width: none;

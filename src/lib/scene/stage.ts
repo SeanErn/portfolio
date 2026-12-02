@@ -1,15 +1,15 @@
 import * as THREE from 'three';
 import { buildHeadset } from './headset/index';
 import { syncPalette } from './materials';
-import { buildField, FIELD, FIELD_CENTER, toScene, type Pose } from './field';
+import { buildField, FIELD, toScene, type Pose } from './field';
 import { buildRobot2025, type RobotPose } from './robot/index';
 
 /**
  * Everything is keyed to `s`: how far through the story section the reader has scrolled,
  * in viewport heights (0 … STORY_LENGTH). Keyframes below are in the same unit, so the
- * copy in Story.svelte and the 3D can be lined up by eye.
+ * copy in QuestNav.svelte and the 3D can be lined up by eye.
  */
-export const STORY_LENGTH = 770;
+export const STORY_LENGTH = 459;
 
 type V3 = [number, number, number];
 
@@ -43,92 +43,79 @@ export function windowed(s: number, a: number, b: number, c: number, d: number) 
 
 const T = {
 	camPos: [
-		[0, [2.6, 2.8, 8.6]],
-		[110, [0, 2.35, 8.4]],
-		[230, [0, 2.35, 8.4]],
-		[320, [-10.0, 8.3, 7.4]],
-		[395, [-10.9, 9.1, 8.9]],
-		[455, [2.5, 1.55, 3.3]],
-		[525, [RED_HALF.x - 1.0, 13.5, RED_HALF.z + 15.5]],
-		[600, [FIELD_CENTER.x - 0.4, 31.0, FIELD_CENTER.z + 7.6]],
-		[622, [FIELD_CENTER.x - 0.4, 31.0, FIELD_CENTER.z + 7.6]]
+		[110, [2.6, 2.8, 8.6]],
+		[170, [2.5, 1.55, 3.3]],
+		[240, [RED_HALF.x - 1.0, 13.5, RED_HALF.z + 15.5]],
+		[337, [RED_HALF.x - 1.0, 13.5, RED_HALF.z + 15.5]]
 		// …then down to the scoring close-up (added in createStage, once the structure is placed)
 	] as Keys<V3>,
 	camTarget: [
-		[0, [-0.55, 1.75, 0]],
-		[110, [0, 2.2, 0]],
-		[230, [0, 2.2, 0]],
-		[320, [0.65, 2.2, -0.7]],
-		[395, [0.65, 2.2, -0.7]],
-		[455, [0.3, 0.35, 0]],
-		[525, [RED_HALF.x - 0.6, 0, RED_HALF.z - 0.4]],
-		[600, [FIELD_CENTER.x - 0.4, 0, FIELD_CENTER.z + 0.2]],
-		[622, [FIELD_CENTER.x - 0.4, 0, FIELD_CENTER.z + 0.2]]
+		[110, [-0.55, 1.75, 0]],
+		[170, [0.3, 0.35, 0]],
+		[240, [RED_HALF.x - 0.6, 0, RED_HALF.z - 0.4]],
+		[337, [RED_HALF.x - 0.6, 0, RED_HALF.z - 0.4]]
 	] as Keys<V3>,
-	rotY: [
-		[0, 0.62],
-		[110, 0],
-		[230, 0],
-		[320, 0.22],
-		[395, 0.06]
-	] as Keys<number>,
-	rotX: [
-		[0, 0.12],
-		[110, 0],
-		[320, 0.14]
-	] as Keys<number>,
-	explode: [
-		[0, 0],
-		[240, 0],
-		[320, 1],
-		[385, 1],
-		[435, 0]
-	] as Keys<number>,
 	mount: [
-		[395, 0],
-		[455, 1]
+		[110, 0],
+		[170, 1]
 	] as Keys<number>,
 	/** Head strap and face pad come off as the headset heads for the robot. */
 	strip: [
-		[392, 0],
-		[438, 1]
+		[107, 0],
+		[153, 1]
 	] as Keys<number>,
 	robot: [
-		[395, 0],
-		[445, 1]
+		[110, 0],
+		[160, 1]
 	] as Keys<number>,
 	field: [
-		[430, 0],
-		[500, 1]
+		[145, 0],
+		[215, 1]
 	] as Keys<number>,
 	drive: [
-		[470, 0],
-		[650, 1]
+		[185, 0],
+		[365, 1]
 	] as Keys<number>,
 	// the finale: square up to the branch, raise, tip the coral onto it
 	elevator: [
-		[632, 0],
-		[692, 1]
+		[347, 0],
+		[407, 1]
 	] as Keys<number>,
 	wrist: [
-		[668, 0],
-		[712, 1]
+		[383, 0],
+		[427, 1]
 	] as Keys<number>,
 	coral: [
-		[738, 0],
-		[770, 0.12]
+		[427, 0],
+		[459, 0.12]
 	] as Keys<number>,
 	/** How far up the subject is pushed on tall screens (fraction of the height); the HUD sits on top in the finale. */
 	portraitLift: [
-		[622, 0.2],
-		[712, 0.1]
+		[337, 0.2],
+		[427, 0.1]
 	] as Keys<number>,
 	/** Most the camera pulls back on narrow screens. */
 	fitCap: [
-		[622, 2.9],
-		[712, 2.0]
+		[337, 2.9],
+		[427, 2.0]
+	] as Keys<number>,
+	/** How much of the short-phone pull-back (PHONE_CHROME) applies: only the scoring close-up needs it. */
+	shortPull: [
+		[337, 0],
+		[427, 1]
 	] as Keys<number>
 };
+
+/**
+ * On phones the HUD (top) and copy card (bottom) cover about this many px between them.
+ * The close-up is framed for the gap left on a ~844px-tall phone; shorter ones pull back to fit theirs.
+ */
+const PHONE_CHROME = 460;
+const PHONE_REF_HEIGHT = 844;
+
+/** The free-floating headset's three-quarter pose, before it heads for the robot. */
+const FREE_ROT_X = 0.12;
+const FREE_ROT_Y = 0.62;
 
 /** Realistic size on the robot: the Quest 3 is ~0.19 m wide (≈2.6 headset units). */
 const MOUNTED_SCALE = 0.07;
@@ -139,13 +126,7 @@ const STOWED: RobotPose = { elevator: 0, wrist: 0, coral: 0 };
 const SCORING_WRIST = 0.6;
 
 export const CALLOUTS = [
-	{ id: 'rgb', label: 'RGB cameras', sub: 'color passthrough', win: [115, 140, 220, 240], dx: -30, dy: -160 },
-	{ id: 'depth', label: 'Depth sensor', sub: 'room mesh', win: [125, 150, 220, 240], dx: 70, dy: -120 },
-	{ id: 'ir', label: 'IR tracking cameras', sub: 'inside-out 6DoF', win: [135, 160, 220, 240], dx: 110, dy: 120 },
-	{ id: 'shell', label: 'Front shell', sub: 'sensor array', win: [310, 330, 380, 395], dx: -110, dy: 150 },
-	{ id: 'soc', label: 'Snapdragon XR2 Gen 2', sub: 'runs the SLAM', win: [315, 335, 380, 395], dx: 120, dy: -60 },
-	{ id: 'lens', label: 'Pancake lenses', sub: 'not needed on a robot', win: [320, 340, 380, 395], dx: 50, dy: 205 },
-	{ id: 'strap', label: 'Head strap', sub: 'swapped for a mount', win: [325, 345, 380, 395], dx: 50, dy: -100 }
+	{ id: 'ir', label: 'IR tracking cameras', sub: 'inside-out 6DoF', win: [15, 40, 100, 120], dx: 110, dy: 120 }
 ] as const;
 
 export type Frame = {
@@ -226,8 +207,8 @@ export function createStage(canvas: HTMLCanvasElement, opts: { reducedMotion: bo
 	const side = new THREE.Vector3(-along.z, 0, along.x);
 	if (side.z < 0) side.negate();
 	const closeCam = focus.clone().addScaledVector(side, 3.9).addScaledVector(along, -0.7).setY(focus.y + 2.5);
-	const camPosKeys: Keys<V3> = [...T.camPos, [712, closeCam.toArray() as V3]];
-	const camTargetKeys: Keys<V3> = [...T.camTarget, [712, focus.toArray() as V3]];
+	const camPosKeys: Keys<V3> = [...T.camPos, [427, closeCam.toArray() as V3]];
+	const camTargetKeys: Keys<V3> = [...T.camTarget, [427, focus.toArray() as V3]];
 
 	const pointer = { x: 0, y: 0, sx: 0, sy: 0 };
 	const freePos = new THREE.Vector3(0, 2.2, 0);
@@ -240,6 +221,8 @@ export function createStage(canvas: HTMLCanvasElement, opts: { reducedMotion: bo
 	let width = 1;
 	let height = 1;
 	let lift = -1;
+	/** Extra pull-back for the close-up on short portrait screens (1 = none). */
+	let shortFit = 1;
 
 	function resize(w: number, h: number) {
 		width = w;
@@ -248,6 +231,8 @@ export function createStage(canvas: HTMLCanvasElement, opts: { reducedMotion: bo
 		resolution.set(w * renderer.getPixelRatio(), h * renderer.getPixelRatio());
 		camera.aspect = w / h;
 		lift = -1;
+		const gap = (h - PHONE_CHROME) / (PHONE_REF_HEIGHT - PHONE_CHROME);
+		shortFit = w / h > 1.1 || gap <= 0 ? 1 : Math.max(1, h / PHONE_REF_HEIGHT / gap);
 		field.setPointScale(renderer.getPixelRatio());
 	}
 
@@ -269,7 +254,9 @@ export function createStage(canvas: HTMLCanvasElement, opts: { reducedMotion: bo
 		frameSubject(s);
 		// camera, pulled back on narrow screens so the subject still fits
 		// (the scoring close-up needs less: the subject is tall, and the HUD sits above it on phones)
-		const fit = Math.min(Math.max(1.45 / camera.aspect, 1), sample(T.fitCap, s));
+		const fit =
+			Math.min(Math.max(1.45 / camera.aspect, 1), sample(T.fitCap, s)) *
+			(1 + (shortFit - 1) * sample(T.shortPull, s));
 		target.fromArray(sample(camTargetKeys, s));
 		camera.position.fromArray(sample(camPosKeys, s)).sub(target).multiplyScalar(fit).add(target);
 		camera.lookAt(target);
@@ -293,8 +280,8 @@ export function createStage(canvas: HTMLCanvasElement, opts: { reducedMotion: bo
 		const m = sample(T.mount, s);
 		freePos.set(0, 2.2 + Math.sin(time * 0.9) * 0.04 * (1 - m), 0);
 		euler.set(
-			sample(T.rotX, s) + pointer.sy * 0.1 * (1 - m),
-			sample(T.rotY, s) + Math.sin(time * 0.35) * 0.3 * idle + pointer.sx * 0.22 * (1 - m),
+			FREE_ROT_X + pointer.sy * 0.1 * (1 - m),
+			FREE_ROT_Y + Math.sin(time * 0.35) * 0.3 * idle + pointer.sx * 0.22 * (1 - m),
 			0
 		);
 		freeQuat.setFromEuler(euler);
@@ -310,7 +297,8 @@ export function createStage(canvas: HTMLCanvasElement, opts: { reducedMotion: bo
 		// shrink geometrically so the size change reads as steady all the way down
 		headset.root.scale.setScalar(Math.pow(MOUNTED_SCALE, m));
 		headset.setStripped(sample(T.strip, s));
-		headset.setExplode(sample(T.explode, s));
+		// nothing explodes any more, but this is what carries the stripped strap and face pad off
+		headset.setExplode(0);
 
 		renderer.render(scene, camera);
 
@@ -327,7 +315,7 @@ export function createStage(canvas: HTMLCanvasElement, opts: { reducedMotion: bo
 		});
 
 		let hud: Frame['hud'] = null;
-		if (s > 455) {
+		if (s > 170) {
 			const est = field.estAt(drive);
 			const odo = field.odoAt(drive);
 			hud = { est: field.toField(est), odo: field.toField(odo), err: Math.hypot(est.x - odo.x, est.z - odo.z), t: drive };

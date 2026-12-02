@@ -1,67 +1,44 @@
 <script lang="ts">
 	/**
-	 * Y4 · Chick-fil-A — "Peak hour", drawn as a top-down drive-thru site plan.
-	 * Scroll drives a shift clock through one service day (the lunch peak gets most of the scroll).
-	 * Cars come in on two ordering lanes, merge, stop at the window and leave; the queue builds through
-	 * the peak and drains after. 15 crew marks walk out of standby to their posts as the load climbs.
-	 * At close the facts land as a datasheet table.
+	 * U4 · Chick-fil-A — "Peak hour", drawn as a top-down drive-thru site plan.
+	 * Scroll drives a shift clock through the lunch rush, 10:30 → 14:00. Cars come in on two ordering
+	 * lanes, merge, stop at the window and leave; the queue builds through the peak. The 15 crew stand
+	 * at their posts, and the facts the scene doesn't show sit under the plan from the start.
 	 *
 	 * Car motion runs on its own "display time" (a deterministic queue simulation precomputed at load),
-	 * so cars move smoothly while the clock races through the day. Clock, arrivals, per-car timers and
-	 * off-peak staffing are illustrative; the table holds the facts.
+	 * so cars move smoothly while the clock races. Clock, arrivals and per-car timers are illustrative.
 	 */
 	import Pinned from '../kit/Pinned.svelte';
 	import ChapterHead from '../kit/ChapterHead.svelte';
 	import { chapters, cfa as data } from '../content';
-	import { clamp, seg, lerp, ease } from '../kit/motion';
+	import { clamp, lerp, ease } from '../kit/motion';
 
 	const ref = chapters.find((c) => c.id === 'cfa')!.ref;
 	const CREW = data.stats.crew;
 	const LIMIT = data.stats.serviceMinutes;
-	const GUESTS = 500;
 
 	// ── Illustrative service day ────────────────────────────────────────────────────────────────
 	const OPEN = 390; // 06:30
-	const CLOSE = 1320; // 22:00
+	const T0 = 630; // 10:30, where the scene opens
+	const T1 = 840; // 14:00, where it ends
 	const gauss = (t: number, m: number, s: number) => Math.exp(-((t - m) ** 2) / (2 * s * s));
-	const density = (t: number) =>
-		t < OPEN || t > CLOSE
-			? 0
-			: 0.22 + 0.6 * gauss(t, 480, 38) + 2.2 * gauss(t, 752, 48) + 1.1 * gauss(t, 1085, 55);
+	const density = (t: number) => 0.22 + 0.6 * gauss(t, 480, 38) + 2.2 * gauss(t, 752, 48);
 
 	let DMAX = 0;
-	const cum = new Float64Array(CLOSE - OPEN + 1);
-	for (let i = 1; i < cum.length; i++) {
-		const d = density(OPEN + i - 0.5);
-		DMAX = Math.max(DMAX, d);
-		cum[i] = cum[i - 1] + d;
-	}
-	const TOTAL = cum[cum.length - 1];
+	for (let t = OPEN + 0.5; t < T1; t++) DMAX = Math.max(DMAX, density(t));
 	const load = (t: number) => density(t) / DMAX;
-	const guestsBy = (t: number) => {
-		const x = clamp(t - OPEN, 0, cum.length - 1);
-		const i = Math.min(cum.length - 2, Math.floor(x));
-		return Math.floor((lerp(cum[i], cum[i + 1], x - i) / TOTAL) * GUESTS);
-	};
 
-	/** Crew needed, staffed ~20 min ahead of the load, set in 15-minute blocks. */
-	const need = (t: number) => Math.round(5 + 10 * clamp(load(t + 20) * 1.12));
-	const staff = (t: number) => {
-		const k = Math.floor(t / 15) * 15;
-		return lerp(need(k - 15), need(k), ease(clamp((t - k) / 6)));
-	};
 	/** Illustrative order-to-window time in minutes; peaks around 4:20, under the 5:00 limit. */
 	const svcMinutes = (t: number) => 2.4 + 1.8 * load(t) ** 1.1 + 0.12 * Math.sin(t / 7);
 
-	// ── Clock: p → minute of the day ────────────────────────────────────────────────────────────
-	const KP = [0, 0.1, 0.62, 0.8];
-	const KT = [OPEN, 630, 840, CLOSE];
-	function timeAt(p: number) {
-		if (p >= KP[3]) return CLOSE;
-		let i = 0;
-		while (p > KP[i + 1]) i++;
-		return lerp(KT[i], KT[i + 1], (p - KP[i]) / (KP[i + 1] - KP[i]));
-	}
+	// ── Clock and display time τ, both linear in p ──────────────────────────────────────────────
+	// The morning (τ 0..TAU0, opening → 10:30) is simulated but never shown, so the lot already has
+	// cars on it when the scene opens. 5 τ per vh of scroll.
+	const TAU0 = 125;
+	const TAU1 = 775;
+	const timeAt = (p: number) => lerp(T0, T1, p);
+	const tauAt = (p: number) => lerp(TAU0, TAU1, p);
+	const clockOfTau = (tau: number) => (tau < TAU0 ? lerp(OPEN, T0, tau / TAU0) : timeAt((tau - TAU0) / (TAU1 - TAU0)));
 	const hhmm = (t: number) => {
 		const m = Math.floor(t);
 		return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
@@ -144,9 +121,7 @@
 	// Curbs: outer edge of each ordering lane, then both sides of the single lane.
 	const curbs = [offset(LANES[0], 20, 0, NPRE), offset(LANES[1], -20, 0, NPRE), offset(LANES[0], 20, NPRE - 1), offset(LANES[0], -20, NPRE - 1)];
 
-	// ── Queue simulation in display time τ (0..1000 over p 0..0.8) ─────────────────────────────
-	const TAU = 1000;
-	const tauAt = (p: number) => (clamp(p / KP[3]) * TAU);
+	// ── Queue simulation in display time τ ──────────────────────────────────────────────────────
 	const DT = 0.25;
 	const V = 8; // plan units per τ
 	const GAP = 40;
@@ -163,7 +138,6 @@
 			return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 		};
 	}
-	const clockOfTau = (tau: number) => timeAt((tau / TAU) * KP[3]);
 	const cars: Car[] = [];
 	const trunkOrder: Car[] = [];
 	{
@@ -171,7 +145,7 @@
 		// arrivals: inverse of cumulative rate λ(τ)
 		const rate = (tau: number) => 0.006 + 0.15 * load(clockOfTau(tau)) ** 1.5;
 		let acc = r() * 0.5;
-		for (let tau = 0; tau < TAU - 160; tau += 0.5) {
+		for (let tau = 0; tau < TAU1; tau += 0.5) {
 			acc += rate(tau) * 0.5;
 			if (acc >= 1) {
 				acc -= 1 + (r() - 0.5) * 0.5;
@@ -183,9 +157,9 @@
 		}
 		const lanesOf: Car[][] = [[], []];
 		let tail: Car | null = null;
-		const steps = Math.ceil(TAU / DT);
 		let first = 0;
-		for (let k = 0; k <= steps; k++) {
+		// run until the last car has left, so cars still in line at 14:00 have their window times
+		for (let k = 0; first < cars.length; k++) {
 			const tau = k * DT;
 			for (let i = first; i < cars.length; i++) {
 				const c = cars[i];
@@ -282,7 +256,7 @@
 		return { list: out, timed, timer, inLane: lane };
 	}
 
-	// ── Crew posts (in order of being staffed) and standby spots ───────────────────────────────
+	// ── Crew posts ─────────────────────────────────────────────────────────────────────────────
 	const POSTS: Pt[] = [
 		[420, 200], // kitchen
 		[598, 226], // window
@@ -300,39 +274,19 @@
 		[566, 292], // headset / order entry
 		[500, 262]
 	];
-	const standby = (i: number): Pt => [258 + (i % 5) * 20, 168 + Math.floor(i / 5) * 22];
 
-	// ── Day strip ──────────────────────────────────────────────────────────────────────────────
-	const AX0 = 360, AX1 = 1320;
-	const tx = (t: number) => ((t - AX0) / (AX1 - AX0)) * 1000;
-	const SH = 34;
-	const arrPath = Array.from({ length: Math.floor((CLOSE - OPEN) / 4) + 1 }, (_, i) => {
-		const t = OPEN + i * 4;
-		return `${i ? 'L' : 'M'}${tx(t).toFixed(1)} ${(SH - load(t) * (SH - 4)).toFixed(1)}`;
-	}).join('');
-	const peakBlocks = Array.from({ length: Math.ceil((CLOSE - OPEN) / 15) }, (_, i) => OPEN + i * 15).filter((t) => need(t) >= CREW);
-	const peak: [number, number] = [peakBlocks[0], peakBlocks[peakBlocks.length - 1] + 15];
-	const hours = [6, 8, 10, 12, 14, 16, 18, 20, 22];
-
-	const facts = [
-		{ k: 'Crew positioned', c: 'peak hours', min: '', typ: String(CREW), max: '', u: 'people' },
-		{ k: 'Guests served', c: 'per day', min: data.stats.guestsPerDay, typ: '', max: '', u: 'guests' },
-		{ k: 'Speed of service', c: 'per guest', min: '', typ: '', max: `<${LIMIT}:00`, u: 'm:ss' },
-		{ k: 'Health inspection', c: 'new hires trained', min: '', typ: data.stats.inspection.replace('%', ''), max: '', u: '% pass' },
-		{ k: 'Guest satisfaction', c: 'every shift', min: '>' + data.stats.satisfaction.replace(/[%+]/g, ''), typ: '', max: '', u: '%' }
+	// Only the facts the left panel and the scene don't already show.
+	const facts: { v: string; k: string; c?: string }[] = [
+		{ v: data.stats.inspection, k: 'Health-inspection compliance', c: 'trained new hires on food safety' },
+		{ v: data.stats.satisfaction, k: 'Guest satisfaction' }
 	];
 </script>
 
 <div class="chapter" id="cfa" data-chapter="cfa">
-	<Pinned length={250}>
+	<Pinned length={130}>
 		{#snippet children(p)}
 			{@const t = timeAt(p)}
-			{@const closed = p >= KP[3]}
-			{@const s = staff(t)}
 			{@const v = carsAt(tauAt(p))}
-			{@const fo = ease(seg(p, 0.8, 0.845))}
-			{@const f = ease(seg(p, 0.845, 0.9))}
-			{@const placed = POSTS.filter((_, i) => clamp(s - i) >= 0.5).length}
 			<div class="wrap">
 				<div class="left">
 					<div>
@@ -347,20 +301,20 @@
 						</div>
 						<div>
 							<dt class="mono">Guests today</dt>
-							<dd class="num">{closed ? data.stats.guestsPerDay : guestsBy(t)}</dd>
+							<dd class="num">{data.stats.guestsPerDay}</dd>
 						</div>
 						<div>
 							<dt class="mono">Crew positioned</dt>
-							<dd class="num">{String(placed).padStart(2, '0')}<span>/{CREW}</span></dd>
+							<dd class="num">{CREW}<span>/{CREW}</span></dd>
 						</div>
 						<div>
 							<dt class="mono">Cars in line</dt>
-							<dd class="num">{String(closed ? 0 : v.inLane).padStart(2, '0')}</dd>
+							<dd class="num">{String(v.inLane).padStart(2, '0')}</dd>
 						</div>
 						<div class="gauge">
 							<dt class="mono">
-								<span class="lbl2">Order → window{#if v.timed >= 0 && !closed}<em>&nbsp;· car {String(v.timed + 1).padStart(3, '0')}</em>{/if}</span>
-								<span class="val">{closed ? `<${LIMIT}:00` : v.timed >= 0 ? mss(v.timer) : '–:––'}</span>
+								<span class="lbl2">Order → window{#if v.timed >= 0}<em>&nbsp;· car {String(v.timed + 1).padStart(3, '0')}</em>{/if}</span>
+								<span class="val">{v.timed >= 0 ? mss(v.timer) : '–:––'}</span>
 							</dt>
 							<dd>
 								<svg viewBox="0 0 300 26" preserveAspectRatio="none" aria-hidden="true">
@@ -370,7 +324,7 @@
 									{/each}
 									<rect x="250" y="4" width="50" height="14" class="over" />
 									<line x1="250" x2="250" y1="0" y2="26" class="limit" />
-									<rect x="0" y="15" width={closed || v.timed < 0 ? 0 : (v.timer / 6) * 300} height="6" class="bar" />
+									<rect x="0" y="15" width={v.timed < 0 ? 0 : (v.timer / 6) * 300} height="6" class="bar" />
 								</svg>
 								<span class="mono scale"><i>0</i><i>1</i><i>2</i><i>3</i><i>4</i><i>limit 5:00</i></span>
 							</dd>
@@ -378,117 +332,79 @@
 					</dl>
 				</div>
 
-				<div class="cell">
-					<figure class="plan" style:opacity={1 - fo} style:transform="translateY({-fo * 16}px)" aria-hidden={fo > 0.5}>
-						<svg viewBox="0 0 760 470" aria-label="Top-down drive-thru: two ordering lanes merge into one, past the window to the exit">
-							<!-- parking stalls -->
-							{#each Array(7) as _, i}
-								<line x1={14 + i * 30} x2={14 + i * 30} y1="135" y2="185" class="paint" />
-								<line x1={14 + i * 30} x2={14 + i * 30} y1="265" y2="315" class="paint" />
-							{/each}
-							<line x1="14" x2="194" y1="135" y2="135" class="paint" />
-							<line x1="14" x2="194" y1="315" y2="315" class="paint" />
-
-							<!-- curbs and lane paint -->
-							{#each curbs as d}<path {d} class="curb" />{/each}
-							<line x1="0" x2={MERGE_X0} y1="390" y2="390" class="dash" />
-							<line x1={ORDER_X + 14} x2={ORDER_X + 14} y1="347" y2="383" class="paint" />
-							<line x1={ORDER_X + 14} x2={ORDER_X + 14} y1="397" y2="433" class="paint" />
-							<line x1="662" x2="698" y1={WIN_Y - 14} y2={WIN_Y - 14} class="paint" />
-							{#each [[110, 365], [110, 415], [560, 390]] as [x, y]}
-								<path d="M{x - 8} {y - 6}L{x} {y}L{x - 8} {y + 6}" class="paint" />
-							{/each}
-							<path d="M680 300l-6 8M680 300l6 8M680 300v18" class="paint" />
-							<path d="M80 90l8 -6M80 90l8 6M80 90h20" class="paint" />
-
-							<!-- order points: menu board + speaker post -->
-							<rect x={ORDER_X - 30} y="326" width="34" height="8" class="board" />
-							<circle cx={ORDER_X + 14} cy="338" r="3" class="post" />
-							<rect x={ORDER_X - 30} y="444" width="34" height="8" class="board" />
-							<circle cx={ORDER_X + 14} cy="440" r="3" class="post" />
-
-							<!-- building -->
-							<rect x="230" y="135" width="390" height="180" class="floor" />
-							<path d="M620 {WIN_Y - 18}V135H230V315H620V{WIN_Y + 18}" class="wall" />
-							<rect x="616" y={WIN_Y - 18} width="8" height="36" class="win" />
-							<rect x="240" y="150" width="110" height="80" class="zone" />
-							<rect x="392" y="170" width="132" height="120" class="zone" />
-
-							<!-- crew -->
-							{#each POSTS as post, i}
-								{@const k = ease(clamp(s - i))}
-								{@const sb = standby(i)}
-								<circle
-									r="5"
-									class="crew"
-									class:on={k > 0.5}
-									class:out={k > 0.5 && (post[1] > 330 || post[0] > 630)}
-									transform="translate({lerp(sb[0], post[0], k)} {lerp(sb[1], post[1], k)})"
-								/>
-							{/each}
-
-							<!-- cars -->
-							{#each v.list as c (c.id)}
-								<g class="car" class:timed={c.timed} transform="translate({c.x} {c.y}) rotate({c.a})">
-									<rect x="-15" y="-8" width="30" height="16" rx="3.5" />
-									<path d="M5 -6.5Q8 0 5 6.5M-9 -6Q-11 0 -9 6" />
-								</g>
-							{/each}
-						</svg>
-						<span class="mono lbl" style:left="0%" style:top="12%">← Exit</span>
-						<span class="mono lbl" style:left="0%" style:top="96%">Entry · 2 lanes →</span>
-						<span class="mono lbl opt" style:left="32.1%" style:top="52%">Standby</span>
-						<span class="mono lbl" style:left="51.6%" style:top="64.5%">Kitchen</span>
-						<span class="mono lbl dim" style:left="1.8%" style:top="26%">Parking</span>
-						<span class="mono lbl opt" style:left="92.6%" style:top="51%">Window</span>
-						<span class="mono lbl" style:left="41%" style:top="96%">← Order point</span>
-						<span class="mono lbl" style:left="1.8%" style:top="70.5%">Order-takers · tablets</span>
-						<span class="mono lbl opt" style:left="92.6%" style:top="36.6%">Runners</span>
-						<span class="mono lbl dim" style:left="62%" style:top="96%">Merge → one lane</span>
-					</figure>
-
-					<div class="facts" style:opacity={f} style:transform="translateY({(1 - f) * 16}px)" aria-hidden={f < 0.5}>
-						<p class="mono cap">Y4 · Characteristics <span>· per shift, as shift leader</span></p>
-						<table>
-							<thead>
-								<tr class="mono"><th>Parameter</th><th>Min</th><th>Typ</th><th>Max</th><th>Unit</th></tr>
-							</thead>
-							<tbody>
-								{#each facts as row, i}
-									{@const o = ease(seg(p, 0.85 + i * 0.022, 0.9 + i * 0.022))}
-									<tr style:opacity={o}>
-										<td><b>{row.k}</b><span class="mono">{row.c}</span></td>
-										<td class="v">{row.min}</td>
-										<td class="v">{row.typ}</td>
-										<td class="v">{row.max}</td>
-										<td class="mono u">{row.u}</td>
-									</tr>
+				<div class="main">
+					<div class="cell">
+						<figure class="plan">
+							<svg viewBox="0 0 760 470" aria-label="Top-down drive-thru: two ordering lanes merge into one, past the window to the exit">
+								<!-- parking stalls -->
+								{#each Array(7) as _, i}
+									<line x1={14 + i * 30} x2={14 + i * 30} y1="135" y2="185" class="paint" />
+									<line x1={14 + i * 30} x2={14 + i * 30} y1="265" y2="315" class="paint" />
 								{/each}
-							</tbody>
-						</table>
+								<line x1="14" x2="194" y1="135" y2="135" class="paint" />
+								<line x1="14" x2="194" y1="315" y2="315" class="paint" />
+
+								<!-- curbs and lane paint -->
+								{#each curbs as d}<path {d} class="curb" />{/each}
+								<line x1="0" x2={MERGE_X0} y1="390" y2="390" class="dash" />
+								<line x1={ORDER_X + 14} x2={ORDER_X + 14} y1="347" y2="383" class="paint" />
+								<line x1={ORDER_X + 14} x2={ORDER_X + 14} y1="397" y2="433" class="paint" />
+								<line x1="662" x2="698" y1={WIN_Y - 14} y2={WIN_Y - 14} class="paint" />
+								{#each [[110, 365], [110, 415], [560, 390]] as [x, y]}
+									<path d="M{x - 8} {y - 6}L{x} {y}L{x - 8} {y + 6}" class="paint" />
+								{/each}
+								<path d="M680 300l-6 8M680 300l6 8M680 300v18" class="paint" />
+								<path d="M80 90l8 -6M80 90l8 6M80 90h20" class="paint" />
+
+								<!-- order points: menu board + speaker post -->
+								<rect x={ORDER_X - 30} y="326" width="34" height="8" class="board" />
+								<circle cx={ORDER_X + 14} cy="338" r="3" class="post" />
+								<rect x={ORDER_X - 30} y="444" width="34" height="8" class="board" />
+								<circle cx={ORDER_X + 14} cy="440" r="3" class="post" />
+
+								<!-- building -->
+								<rect x="230" y="135" width="390" height="180" class="floor" />
+								<path d="M620 {WIN_Y - 18}V135H230V315H620V{WIN_Y + 18}" class="wall" />
+								<rect x="616" y={WIN_Y - 18} width="8" height="36" class="win" />
+								<rect x="392" y="170" width="132" height="120" class="zone" />
+
+								<!-- crew -->
+								{#each POSTS as [x, y]}
+									<circle cx={x} cy={y} r="5" class="crew" class:out={y > 330 || x > 630} />
+								{/each}
+
+								<!-- cars -->
+								{#each v.list as c (c.id)}
+									<g class="car" class:timed={c.timed} transform="translate({c.x} {c.y}) rotate({c.a})">
+										<rect x="-15" y="-8" width="30" height="16" rx="3.5" />
+										<path d="M5 -6.5Q8 0 5 6.5M-9 -6Q-11 0 -9 6" />
+									</g>
+								{/each}
+							</svg>
+							<span class="mono lbl" style:left="0%" style:top="12%">← Exit</span>
+							<span class="mono lbl" style:left="0%" style:top="96%">Entry · 2 lanes →</span>
+							<span class="mono lbl" style:left="51.6%" style:top="64.5%">Kitchen</span>
+							<span class="mono lbl dim" style:left="1.8%" style:top="26%">Parking</span>
+							<span class="mono lbl opt" style:left="92.6%" style:top="51%">Window</span>
+							<span class="mono lbl" style:left="41%" style:top="96%">← Order point</span>
+							<span class="mono lbl" style:left="1.8%" style:top="70.5%">Order-takers<span class="wide">&nbsp;· tablets</span></span>
+							<span class="mono lbl opt" style:left="92.6%" style:top="36.6%">Runners</span>
+							<span class="mono lbl dim" style:left="62%" style:top="96%">Merge → one lane</span>
+						</figure>
+					</div>
+
+					<div class="facts">
+						<p class="mono cap">Per shift, as shift leader</p>
+						<ul>
+							{#each facts as row}
+								<li>
+									<span class="v">{row.v}</span>
+									<span><b>{row.k}</b>{#if row.c}<span class="mono">{row.c}</span>{/if}</span>
+								</li>
+							{/each}
+						</ul>
 					</div>
 				</div>
-
-				<figure class="strip">
-					<span class="mono rl">Arrivals</span>
-					<div class="plot">
-						<svg viewBox="0 0 1000 {SH}" preserveAspectRatio="none" height={SH} aria-label="Arrivals through the day, lunch peak marked">
-							<rect x={tx(peak[0])} width={tx(peak[1]) - tx(peak[0])} y="0" height={SH} class="peak" />
-							{#each hours as h}
-								<line x1={tx(h * 60)} x2={tx(h * 60)} y1={SH - 4} y2={SH} class="tick" />
-							{/each}
-							<line x1="0" x2="1000" y1={SH} y2={SH} class="tick" />
-							<path d={arrPath} class="arr" />
-							<line x1={tx(t)} x2={tx(t)} y1="0" y2={SH} class="cursor" />
-						</svg>
-						<div class="axis mono">
-							{#each hours as h}
-								<span style:left="{tx(h * 60) / 10}%">{String(h).padStart(2, '0')}</span>
-							{/each}
-							<span class="pk" style:left="{(tx(peak[0]) + tx(peak[1])) / 20}%">peak · {CREW} crew</span>
-						</div>
-					</div>
-				</figure>
 			</div>
 		{/snippet}
 	</Pinned>
@@ -498,14 +414,15 @@
 	.wrap {
 		height: 100%;
 		display: grid;
-		grid-template-columns: minmax(260px, 340px) minmax(0, 1fr);
-		grid-template-rows: minmax(0, 1fr) auto;
+		/* Past ~1900px the left column and the small type grow with the viewport (the max(…, vw) terms),
+		   so they keep pace with the site plan instead of shrinking beside it. */
+		grid-template-columns: minmax(260px, max(340px, 17.9vw)) minmax(0, 1fr);
+		grid-template-rows: minmax(0, 1fr);
 		column-gap: clamp(32px, 4vw, 64px);
 		row-gap: 20px;
 		padding: 72px var(--gutter) 28px var(--rail);
 	}
 	.left {
-		grid-row: 1 / 3;
 		display: flex;
 		flex-direction: column;
 		justify-content: space-between;
@@ -515,7 +432,7 @@
 	.lede {
 		margin-top: 18px;
 		max-width: 30ch;
-		font-size: 15px;
+		font-size: max(15px, 0.78vw);
 		line-height: 1.4;
 		color: var(--ink-2);
 	}
@@ -534,7 +451,7 @@
 	}
 	dt {
 		color: var(--ink-2);
-		font-size: 10px;
+		font-size: max(10px, 0.52vw);
 		display: flex;
 		justify-content: space-between;
 		gap: 8px;
@@ -556,7 +473,7 @@
 		letter-spacing: -0.01em;
 	}
 	.num {
-		font-size: 32px;
+		font-size: max(32px, 1.68vw);
 		font-stretch: 70%;
 		font-weight: 700;
 		line-height: 1;
@@ -564,7 +481,7 @@
 	.num span {
 		color: var(--ink-2);
 		font-weight: 500;
-		font-size: 20px;
+		font-size: max(20px, 1.05vw);
 	}
 	.gauge em {
 		font-style: normal;
@@ -583,7 +500,7 @@
 	.scale {
 		display: grid;
 		grid-template-columns: repeat(6, 1fr);
-		font-size: 9.5px;
+		font-size: max(9.5px, 0.5vw);
 		color: var(--ink-2);
 		margin-top: 2px;
 	}
@@ -614,21 +531,28 @@
 		vector-effect: non-scaling-stroke;
 	}
 
-	/* ── site plan / facts ── */
+	/* ── site plan, facts under it ── */
+	.main {
+		display: flex;
+		flex-direction: column;
+		gap: 20px;
+		min-width: 0;
+		min-height: 0;
+	}
 	.cell {
+		flex: 1 1 0;
 		position: relative;
 		min-height: 0;
 		container-type: size;
 	}
+	/* Sits at the bottom of its cell, right on the facts; any spare height goes above it. */
 	.plan {
 		position: absolute;
-		top: 50%;
+		bottom: 0;
 		left: 0;
-		translate: 0 -50%;
 		margin: 0;
 		width: min(100cqw, 100cqh * 1.617);
 		aspect-ratio: 760 / 470;
-		will-change: opacity, transform;
 	}
 	.plan svg {
 		display: block;
@@ -686,16 +610,12 @@
 		vector-effect: non-scaling-stroke;
 	}
 	.crew {
-		fill: var(--paper);
-		stroke: var(--ink-2);
+		fill: var(--ink);
+		stroke: var(--ink);
 		stroke-width: 1;
 		vector-effect: non-scaling-stroke;
 	}
-	.crew.on {
-		fill: var(--ink);
-		stroke: var(--ink);
-	}
-	.crew.on.out {
+	.crew.out {
 		stroke: var(--paper);
 		stroke-width: 2;
 	}
@@ -720,7 +640,7 @@
 	}
 	.lbl {
 		position: absolute;
-		font-size: 10px;
+		font-size: max(10px, 0.52vw);
 		white-space: nowrap;
 		transform: translateY(-50%);
 	}
@@ -729,131 +649,74 @@
 	}
 
 	.facts {
-		position: absolute;
-		inset: 0;
-		display: flex;
-		flex-direction: column;
-		justify-content: center;
-		will-change: opacity, transform;
+		flex: none;
 	}
 	.cap {
 		color: var(--accent);
-		margin-bottom: 12px;
-	}
-	.cap span {
-		color: var(--ink-2);
-	}
-	table {
-		width: 100%;
-		max-width: 780px;
-		border-collapse: collapse;
-		font-variant-numeric: tabular-nums;
-	}
-	th {
-		text-align: left;
-		font-weight: 400;
-		font-size: 10.5px;
-		color: var(--ink-2);
-		padding: 0 8px 8px 0;
+		max-width: max(780px, 41vw);
+		padding-bottom: 8px;
 		border-bottom: 1px solid var(--ink);
 	}
-	td {
-		padding: 12px 8px 12px 0;
-		border-bottom: 1px solid var(--rule);
-		vertical-align: baseline;
+	ul {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		max-width: max(780px, 41vw);
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		column-gap: 32px;
+		font-variant-numeric: tabular-nums;
 	}
-	td b {
+	li {
+		display: grid;
+		grid-template-columns: max(clamp(64px, 7.5vw, 112px), 5.9vw) minmax(0, 1fr);
+		gap: 0 20px;
+		align-items: baseline;
+		padding: 16px 0;
+		border-bottom: 1px solid var(--rule);
+	}
+	li b {
 		display: block;
 		font-weight: 620;
 		font-stretch: 85%;
-		font-size: 19px;
+		font-size: max(19px, 1vw);
 		line-height: 1.15;
 	}
-	td span {
+	li .mono {
+		display: block;
+		margin-top: 4px;
 		color: var(--ink-2);
-		font-size: 10px;
+		font-size: max(10px, 0.52vw);
+		line-height: 1.4;
 	}
-	td.v {
-		font-size: clamp(22px, 2.6vw, 34px);
+	.v {
+		font-size: max(clamp(22px, 2.6vw, 34px), 1.8vw);
 		font-stretch: 70%;
 		font-weight: 760;
 		white-space: nowrap;
-		width: 13%;
-	}
-	td.u {
-		color: var(--ink-2);
-		font-size: 10.5px;
-		white-space: nowrap;
 	}
 
-	/* ── day strip ── */
-	.strip {
-		margin: 0;
-		display: grid;
-		grid-template-columns: 64px minmax(0, 1fr);
-		align-items: end;
-		min-width: 0;
+	/* On a narrow plan (phones, or a squeezed desktop cell) the labels shrink and the optional ones go. */
+	@container (max-width: 460px) {
+		.lbl {
+			font-size: 8px;
+		}
+		.lbl.dim,
+		.lbl.opt {
+			display: none;
+		}
 	}
-	.rl {
-		font-size: 9.5px;
-		color: var(--ink-2);
-		padding-bottom: 22px;
-	}
-	.plot {
-		position: relative;
-		min-width: 0;
-	}
-	.plot svg {
-		display: block;
-		width: 100%;
-		overflow: visible;
-	}
-	.peak {
-		fill: var(--paper-2);
-	}
-	.tick {
-		stroke: var(--ink);
-		stroke-width: 1;
-		vector-effect: non-scaling-stroke;
-	}
-	.arr {
-		fill: none;
-		stroke: var(--ink);
-		stroke-width: 1.25;
-		vector-effect: non-scaling-stroke;
-	}
-	.cursor {
-		stroke: var(--accent);
-		stroke-width: 2;
-		vector-effect: non-scaling-stroke;
-	}
-	.axis {
-		position: relative;
-		height: 16px;
-		margin-top: 4px;
-		font-size: 9.5px;
-		color: var(--ink-2);
-	}
-	.axis span {
-		position: absolute;
-		transform: translateX(-50%);
-		white-space: nowrap;
-	}
-	.axis span:first-child {
-		transform: none;
-	}
-	.axis span:nth-last-child(2) {
-		transform: translateX(-100%);
-	}
-	.axis .pk {
-		top: -52px;
-		color: var(--ink);
+	/* On the narrowest phones the full order-takers label would run into the order point. */
+	@container (max-width: 350px) {
+		.lbl .wide {
+			display: none;
+		}
 	}
 
 	@media (max-width: 820px) {
 		.wrap {
 			grid-template-columns: minmax(0, 1fr);
-			grid-template-rows: auto auto minmax(0, 1fr) auto;
+			grid-template-rows: auto auto minmax(0, 1fr);
 			row-gap: 12px;
 			padding-top: 56px;
 			padding-bottom: 18px;
@@ -863,6 +726,21 @@
 		}
 		.lede {
 			display: none;
+		}
+		/* The plan sits in flow right under the readouts with the facts under it, so the gaps stay fixed
+		   whatever the phone's height. */
+		.main {
+			container-type: size;
+			gap: 28px;
+		}
+		.cell {
+			flex: none;
+			container-type: normal;
+		}
+		.plan {
+			position: relative;
+			/* leave room for the facts (~76px) and the gap above them */
+			width: min(100cqw, (100cqh - 104px) * 1.617);
 		}
 		.readouts {
 			grid-template-columns: 1fr 1fr 1fr;
@@ -879,43 +757,30 @@
 		.num span {
 			font-size: 15px;
 		}
-		dt {
-			font-size: 9px;
-		}
-		.lbl {
-			font-size: 8px;
-		}
-		.lbl.dim,
-		.lbl.opt {
-			display: none;
-		}
-		.strip {
-			grid-template-columns: 0 minmax(0, 1fr);
-		}
-		.rl {
-			visibility: hidden;
-		}
-		.facts {
-			justify-content: flex-start;
-		}
 		.cap {
-			margin-bottom: 6px;
-		}
-		.cap span,
-		td span {
-			display: none;
-		}
-		th {
 			padding-bottom: 4px;
 		}
-		td {
-			padding: 6px 6px 6px 0;
+		ul {
+			column-gap: 16px;
 		}
-		td b {
+		li {
+			grid-template-columns: auto minmax(0, 1fr);
+			gap: 0 10px;
+			padding: 8px 0;
+		}
+		li .mono {
+			display: none;
+		}
+		li b {
 			font-size: 14px;
 		}
-		td.v {
+		.v {
 			font-size: 19px;
+		}
+	}
+	@media (max-width: 500px) {
+		dt {
+			font-size: 9px;
 		}
 	}
 </style>

@@ -1,15 +1,16 @@
 <script lang="ts">
 	/**
-	 * J8 — where the trace terminates. The bottom of the page is the board's edge, with an edge
-	 * connector; the copper lead runs down the rail and lands on finger 1, the email net.
+	 * Contact — where the trace terminates. The bottom of the page is the board's edge, with an edge
+	 * connector (one finger per link); the copper lead runs down the rail and lands on finger 1, email.
 	 * The lead is drawn complete, never stretched with scroll (scroll-linked drawing lags and jitters in
 	 * Firefox); scroll only decides when the email net lights up. Under /lab the forced progress is used.
 	 */
 	import { getContext, onMount } from 'svelte';
 	import { asset, resolve } from '$app/paths';
 	import { FORCED_PROGRESS, clamp } from '../kit/motion';
-	import { person, resumePdf } from '../content';
+	import { chapters, person, resumePdf } from '../content';
 
+	const ref = chapters.find((c) => c.id === 'contact')!.ref;
 	const forced = getContext<number | undefined>(FORCED_PROGRESS);
 	let p = $state(forced ?? 0);
 	let root: HTMLElement;
@@ -26,10 +27,9 @@
 
 	const wide = $derived(w > 820);
 	const x0 = $derived(wide ? 58 : 23); // finger 1 centre; 58 = the trace's lane on desktop
-	const n = $derived(Math.max(8, Math.min(20, Math.floor((w * (wide ? 0.42 : 0.86)) / PITCH))));
+	const n = 5; // one finger per link: mail, GitHub, LinkedIn, résumé, simple view
 	const tabL = $derived(x0 - 24);
 	const tabR = $derived(x0 + (n - 1) * PITCH + 24);
-	const nets = ['Mail', 'GitHub', 'LinkedIn', 'Résumé', 'Simple'];
 
 	const landed = $derived(p >= 0.985);
 
@@ -62,7 +62,7 @@
 	{/if}
 
 	<div class="body">
-		<p class="mono ref"><i class="via" aria-hidden="true"></i>J8 · Signal out</p>
+		<p class="mono ref"><i class="via" aria-hidden="true"></i>{ref} · Contact</p>
 
 		<p class="seeking">
 			<span class="mono k">Seeking</span>
@@ -70,29 +70,28 @@
 		</p>
 
 		<a class="email" href="mailto:{person.email}">
-			<span class="mono net">J8-1 · {nets[0]}</span>
 			<span class="addr">{person.email}</span>
 		</a>
 
 		<ul class="links">
 			<li>
 				<a href={person.github} rel="me noopener" target="_blank">
-					<span class="mono net">J8-2</span>GitHub<span class="mono path">{person.github.replace('https://', '')}</span>
+					GitHub<span class="mono path">{person.github.replace('https://', '')}</span>
 				</a>
 			</li>
 			<li>
 				<a href={person.linkedin} rel="me noopener" target="_blank">
-					<span class="mono net">J8-3</span>LinkedIn<span class="mono path">{person.linkedin.replace('https://www.', '')}</span>
+					LinkedIn<span class="mono path">{person.linkedin.replace('https://www.', '')}</span>
 				</a>
 			</li>
 			<li>
 				<a href={asset(resumePdf)} download>
-					<span class="mono net">J8-4</span>Résumé<span class="mono path">PDF download</span>
+					Résumé<span class="mono path">PDF download</span>
 				</a>
 			</li>
 			<li>
 				<a href={resolve('/simple')}>
-					<span class="mono net">J8-5</span>Simple view<span class="mono path">same content, no animation</span>
+					Simple view<span class="mono path">same content, no animation</span>
 				</a>
 			</li>
 		</ul>
@@ -113,13 +112,8 @@
 			{/if}
 			{#each Array(n) as _, i}
 				{@const x = x0 + i * PITCH}
-				<rect class="finger" class:sig={i === 0 && landed} class:net={i < nets.length} x={x - FW / 2} y={FT} width={FW} height={FB - FT - 4} />
-				<text class="num" x={i === 0 ? x - 6 : x} y={FT - 8} text-anchor={i === 0 ? 'end' : 'middle'}>{i + 1}</text>
+				<rect class="finger" class:sig={i === 0 && landed} x={x - FW / 2} y={FT} width={FW} height={FB - FT - 4} />
 			{/each}
-			<text class="silk" x={tabR + 14} y={EDGE - 12}>J8 · Edge conn · 1×{n}</text>
-			{#if wide}
-				<text class="silk dim" x={tabR + 14} y={EDGE + 22}>{nets.map((name, i) => `${i + 1} ${name}`).join(' · ')} · {nets.length + 1}–{n} GND</text>
-			{/if}
 		</svg>
 	</div>
 </div>
@@ -175,12 +169,6 @@
 		margin-bottom: 8px;
 		font-stretch: 100%;
 	}
-	.net {
-		display: block;
-		color: var(--ink-2);
-		font-size: 10.5px;
-	}
-
 	.email {
 		display: block;
 		width: fit-content;
@@ -274,31 +262,11 @@
 	.finger {
 		fill: var(--paper-2);
 		stroke: var(--ink);
-		stroke-opacity: 0.45;
 		stroke-width: 1;
-	}
-	.finger.net {
-		stroke-opacity: 1;
 	}
 	.finger.sig {
 		fill: var(--accent);
 		stroke: var(--accent);
-	}
-	text {
-		font-family: var(--mono);
-		text-transform: uppercase;
-		letter-spacing: 0.05em;
-	}
-	.num {
-		font-size: 8.5px;
-		fill: var(--ink-2);
-	}
-	.silk {
-		font-size: 10px;
-		fill: var(--ink);
-	}
-	.silk.dim {
-		fill: var(--ink-2);
 	}
 
 	@media (max-width: 820px) {
@@ -307,9 +275,6 @@
 		}
 		.body {
 			padding-bottom: 36px;
-		}
-		.silk {
-			display: none;
 		}
 		.addr {
 			font-size: 12vw;

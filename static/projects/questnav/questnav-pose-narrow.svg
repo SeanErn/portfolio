@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="780" viewBox="0 0 600 780" font-family="'Inter Tight', 'Helvetica Neue', Helvetica, Arial, sans-serif">
+  <!-- Narrow-screen version of questnav-pose.svg. Redrawn from the Architecture flowchart in the QuestNav docs (docs/docs/4-apriltag-tracking/1-apriltag-overview.md). -->
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0f1712"/></marker>
+    <marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8a948c"/></marker>
+  </defs>
+  <rect width="600" height="780" fill="#fff"/>
+  <text x="30" y="52" font-size="26" font-weight="700" fill="#0f1712" letter-spacing="-0.5">How the pose is built</text>
+
+  <rect x="30" y="86" width="264" height="110" fill="#fff" stroke="#0f1712" stroke-width="3"/>
+  <text x="48" y="128" font-size="24" font-weight="750" fill="#0f1712" letter-spacing="-0.5">Headset tracking</text>
+  <text x="48" y="156" font-size="17" fill="#4e5a51">VIO, up to 120 times</text>
+  <text x="48" y="178" font-size="17" fill="#4e5a51">a second</text>
+
+  <rect x="306" y="86" width="264" height="110" fill="#fff" stroke="#0f1712" stroke-width="3"/>
+  <text x="324" y="128" font-size="24" font-weight="750" fill="#0f1712" letter-spacing="-0.5">AprilTag sightings</text>
+  <text x="324" y="156" font-size="17" fill="#4e5a51">where the tags say it is</text>
+
+  <path d="M438 196 V252" fill="none" stroke="#0f1712" stroke-width="2.5" marker-end="url(#a)"/>
+  <rect x="306" y="256" width="264" height="100" fill="#fff" stroke="#0f1712" stroke-width="3"/>
+  <text x="438" y="298" font-size="24" font-weight="750" fill="#0f1712" text-anchor="middle" letter-spacing="-0.5">Checks</text>
+  <text x="438" y="328" font-size="17" fill="#4e5a51" text-anchor="middle">enough tags, close enough</text>
+  <path d="M520 356 V404" fill="none" stroke="#8a948c" stroke-width="2.5" stroke-dasharray="7 6" marker-end="url(#g)"/>
+  <text x="520" y="430" font-size="15" font-weight="650" fill="#8a948c" text-anchor="middle" letter-spacing="1.4">DROPPED</text>
+
+  <path d="M162 196 V486" fill="none" stroke="#0f1712" stroke-width="2.5" marker-end="url(#a)"/>
+  <text x="176" y="300" font-size="15" font-weight="650" fill="#4e5a51" letter-spacing="1.4">HOW FAR</text>
+  <text x="176" y="320" font-size="15" font-weight="650" fill="#4e5a51" letter-spacing="1.4">IT MOVED</text>
+  <path d="M380 356 V486" fill="none" stroke="#0f1712" stroke-width="2.5" marker-end="url(#a)"/>
+
+  <rect x="30" y="490" width="430" height="110" fill="#f6efe1" stroke="#9a6b17" stroke-width="4"/>
+  <text x="245" y="540" font-size="28" font-weight="750" fill="#0f1712" text-anchor="middle" letter-spacing="-0.6">Kalman filter</text>
+  <text x="245" y="572" font-size="17" fill="#7a5411" text-anchor="middle">blends the two</text>
+
+  <path d="M245 600 V646" fill="none" stroke="#0f1712" stroke-width="2.5" marker-end="url(#a)"/>
+  <rect x="30" y="650" width="430" height="100" fill="#0f1712"/>
+  <text x="245" y="696" font-size="26" font-weight="750" fill="#fff" text-anchor="middle" letter-spacing="-0.5">Robot</text>
+  <text x="245" y="726" font-size="17" fill="#c9cfc6" text-anchor="middle">NetworkTables</text>
+</svg>
