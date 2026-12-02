@@ -18,3 +18,44 @@ export const win = (p: number, a: number, b: number, c: number, d: number) =>
 
 /** Context key the /lab route uses to pin every <Pinned> to a fixed progress. */
 export const FORCED_PROGRESS = 'forced-progress';
+
+/**
+ * One requestAnimationFrame per frame for every scroll scene: all layout reads first, then all
+ * writes, so Firefox never reflows between them. Scroll and resize only ask for a frame.
+ * `write` returns true while it still wants frames (easing toward its target).
+ */
+export type FrameJob = { read: () => void; write: (t: number) => boolean };
+
+const jobs = new Set<FrameJob>();
+let raf = 0;
+
+const frame = (t: number) => {
+	raf = 0;
+	for (const j of jobs) j.read();
+	let more = false;
+	for (const j of jobs) if (j.write(t)) more = true;
+	if (more) requestFrame();
+};
+
+export const requestFrame = () => {
+	if (!raf) raf = requestAnimationFrame(frame);
+};
+
+export function watchFrames(job: FrameJob) {
+	jobs.add(job);
+	if (jobs.size === 1) {
+		addEventListener('scroll', requestFrame, { passive: true });
+		addEventListener('resize', requestFrame);
+	}
+	requestFrame();
+	return () => {
+		jobs.delete(job);
+		if (!jobs.size) {
+			removeEventListener('scroll', requestFrame);
+			removeEventListener('resize', requestFrame);
+		}
+	};
+}
+
+/** Font weight for a 0..1 value, for the variable grotesk's weight axis. */
+export const wght = (t: number, lo = 200, hi = 900) => Math.round(lerp(lo, hi, clamp(t)));

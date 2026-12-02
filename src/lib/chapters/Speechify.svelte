@@ -15,7 +15,7 @@
 
 	// ---- the sentence and its (illustrative) word timings --------------------------------------
 	const SENTENCE =
-		'I just joined Speechify as a software engineer, and I lead the Firefox extension.';
+		"I'm a software engineer at Speechify, and I helped bring its text-to-speech to more platforms.";
 	/** Length of the read-aloud clip in seconds (≈180 words a minute). */
 	const DUR = 5;
 
@@ -244,11 +244,11 @@
 				</p>
 			</div>
 			<div class="cap">
-				<p class="mono label"><span class="k">Project</span><span>Lead</span></p>
-				<p class="lead">Firefox extension.</p>
+				<p class="mono label"><span class="k">Role</span><span>Software engineer</span></p>
+				<p class="lead">More platforms.</p>
 				<p class="body">
-					Speechify in Firefox: the add-on that reads any web page aloud. I'm the engineer leading
-					it.
+					Speechify reads text out loud. I helped bring it to more platforms, and I built internal
+					AI tools for the engineering teams.
 				</p>
 			</div>
 		</div>

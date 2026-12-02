@@ -5,8 +5,12 @@
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<meta name="text-scale" content="scale" />
 		<script>
+			document.documentElement.classList.add('js');
+			// ?scheme=light|dark forces one; otherwise the visitor's choice from the nav's switch, if any.
+			// Set before the first paint, so a saved choice never flashes the other scheme.
 			try {
-				const s = new URLSearchParams(location.search).get('scheme');
+				let s = new URLSearchParams(location.search).get('scheme');
+				if (s !== 'light' && s !== 'dark') s = localStorage.getItem('scheme');
 				if (s === 'light' || s === 'dark') document.documentElement.dataset.scheme = s;
 			} catch {}
 		</script>

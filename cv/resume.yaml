@@ -17,7 +17,7 @@ cv:
   custom_connections:
   sections:
     professional_summary:
-      - Computer Engineering student with hands-on robotics software experience, including a cross-platform Visual SLAM pipeline (Unity/C#, Java) adopted by teams worldwide with 150+ GitHub stars and 400+ commits. Skilled in Java, C#, computer vision, sensor fusion, and Kalman filtering. Led a 7-person software team to 12+ awards and a 4-person IT crew that deployed 2,200+ devices 12x faster via automation. 4.0 GPA. Seeking software engineering, SoC, chip, or PCB design co-ops or internships starting fall 2027.
+      - Computer Engineering student and software engineer at Speechify, with hands-on robotics software experience, including a cross-platform Visual SLAM pipeline (Unity/C#, Java) adopted by teams worldwide with 140+ GitHub stars and 400+ commits. Skilled in Java, C#, computer vision, sensor fusion, and Kalman filtering. Led a 7-person software team to 12+ awards, and helped a 4-person IT crew deploy 2,200+ devices 12x faster via automation. 4.0 GPA. Seeking software engineering, SoC, chip, or PCB design co-ops or internships starting fall 2027.
     education:
       - institution: Georgia Institute of Technology
         area: Computer Engineering
@@ -35,8 +35,19 @@ cv:
         details: Team Leadership, Software Project Management, Problem Solving, Delegation, Conflict Resolution, Time Management, Communication, Coaching/Onboarding, Project Coordination
     leadership:
       - label: Leadership
-        details: Student Council Representative (4 years), Class Officer (4 years), FIRST Robotics Programming Team Captain (3 years), Chick-fil-A Shift Leader (2 years), QuestNav Project Core Maintainer
+        details: Student Council Representative (4 years), Class Officer (4 years), FIRST Robotics Programming Team Captain (4 years), Chick-fil-A Shift Leader (3 years), QuestNav Project Lead Maintainer (2 years)
     experience:
+      - company: Speechify
+        position: Software Engineer
+        date:
+        start_date: 2026-11
+        end_date: present
+        location: Remote
+        summary:
+        highlights:
+          - Expanded Speechify's text-to-speech to more platforms
+          - Built internal AI tooling and automation for engineering teams
+          - Set up and managed the machines and VMs that tooling runs on
       - company: QuestNav
         position: Lead Maintainer
         date:
@@ -52,13 +63,12 @@ cv:
         position: Manager In Training (Shift Leader)
         date:
         start_date: 2023-07
-        end_date: present
+        end_date: 2026-11
         location: Kalamazoo, MI
         summary:
         highlights:
           - Coordinated team positioning and workflow for a crew of 15 employees during peak hours serving 500+ guests/day, maintaining speed-of-service under 5 minutes
           - Trained and onboarded 2 new employees on food safety and brand standards, achieving 100% health inspection compliance
-          - Resolved operational disruptions per shift (equipment, staffing, order errors) to sustain guest satisfaction scores above 88%
       - company: FRC 5152
         position: Software Team Lead
         date:
@@ -80,10 +90,9 @@ cv:
         highlights:
           - Deployed 2,200+ Chromebooks across 5 schools in 8 weeks as part of a 4-person IT team
           - Automated enterprise enrollment with an Arduino keystroke-emulation tool, accelerating throughput 12x
-          - Asset-tagged and logged all devices into a centralized inventory database
     activities:
       - label: Activities
-        details: FIRST Robotics, Boy Scouts (Eagle Scout 2025), Tennis, National Honors Society, Student Council, ChiPhi Fraternity Member, Georgia Tech Propulsive Landers Avionics Team
+        details: FIRST Robotics, Boy Scouts (Eagle Scout 2025), Tennis, National Honor Society, Student Council, ChiPhi Fraternity Member, Georgia Tech Propulsive Landers Avionics Team
 design:
   theme: engineeringresumes
   page:

@@ -11,10 +11,9 @@ export default defineConfig({
 					filename.split(/[/\\]/).includes('node_modules') ? undefined : true
 			},
 
-			// Static site for GitHub Pages. 404.html is an SPA shell, so the client-only /lab debug route
-			// still works there.
+			// Static site for GitHub Pages. 404.html is the not-found page.
 			adapter: adapter({ fallback: '404.html' }),
-			// GitHub Pages serves this project from /portfolio; CI sets BASE_PATH, local dev runs at /.
+			// CI sets BASE_PATH from GitHub Pages (empty: the site is at the root of sean.ernstes.dev); local dev runs at /.
 			paths: { base: (process.env.BASE_PATH ?? '') as '' | `/${string}` }
 		})
 	]

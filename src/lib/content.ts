@@ -5,12 +5,12 @@
 
 export const person = {
 	name: 'Sean Ernstes',
-	headline: 'Computer Engineering student & open-source maintainer',
-	location: 'Kalamazoo, MI / Atlanta, GA',
+	headline: 'Computer engineering student at Georgia Tech',
+	location: 'Kalamazoo, MI and Atlanta, GA',
 	email: 'seanern@gatech.edu',
 	github: 'https://github.com/SeanErn',
 	linkedin: 'https://www.linkedin.com/in/seanernstes',
-	seeking: 'Software engineering, SoC, chip and PCB design co-ops or internships starting fall 2027'
+	seeking: 'software engineering, SoC, chip and PCB design co-ops or internships starting fall 2027'
 };
 
 /** Reference designators double as chapter ids and nav labels, silkscreen-style. */
@@ -31,9 +31,13 @@ export type ChapterId = (typeof chapters)[number]['id'];
 export const speechify = {
 	org: 'Speechify',
 	role: 'Software Engineer',
-	when: 'Now',
+	when: 'Nov 2026 – now',
 	where: 'Remote',
-	notes: ['Software engineer on the team behind the text-to-speech app.', 'Leads the Firefox extension.']
+	notes: [
+		'I helped bring Speechify\'s text-to-speech to more platforms.',
+		'I built internal AI tooling and automation for the engineering teams.',
+		'I set up and managed the machines and VMs that tooling runs on.'
+	]
 };
 
 export const questnav = {
@@ -42,10 +46,10 @@ export const questnav = {
 	when: 'Feb 2025 – now',
 	where: 'Remote',
 	notes: [
-		'Architected the cross-platform VSLAM pipeline (Unity/C#, Java, Vue) for robot localization on Meta Quest 3.',
-		'Grew it to 140+ stars, 80+ forks and 400+ commits across 20+ releases; adopted as a vendor dependency by FRC teams worldwide.',
-		'Built for FIRST Robotics teams, it has expanded to other robots as low-cost localization: less money, off-the-shelf parts, little expertise needed.',
-		'Built the multi-language CI/CD pipeline on GitHub Actions: automated builds, doc generation and multi-target releases.'
+		'I designed the cross-platform VSLAM pipeline (Unity/C#, Java and Vue) that lets robots use a Meta Quest 3 or 3S to track where they are.',
+		'The project has 140+ stars, 80+ forks and 400+ commits across 20+ releases, and FRC teams around the world use it in their robot code.',
+		'It started as a tool for FIRST Robotics teams, and people now use it on other robots too.',
+		'I built the GitHub Actions CI/CD that builds and releases it along with its docs.'
 	],
 	stats: { stars: '140+', forks: '80+', commits: '400+', releases: '20+' }
 };
@@ -56,9 +60,10 @@ export const frc = {
 	when: 'Oct 2022 – May 2026',
 	where: 'Otsego, MI',
 	notes: [
-		'Taught myself Java and WPILib, then led software across four seasons, advancing to Software Lead.',
-		'Managed and trained a team of seven, building a talent pipeline that outlasts me.',
-		'Programmed autonomous and vision systems that earned 12+ awards; helped the team qualify for the FIRST World Championship twice.'
+		'I started teaching myself Java in 7th grade on an FTC team, and picked up WPILib from there.',
+		'I joined in October 2022 and worked up to software lead over four seasons.',
+		'I trained a team of seven so the work could keep going after I left.',
+		'I programmed our autonomous and vision systems, and in that time the team earned 12+ awards and qualified for the FIRST World Championship twice.'
 	],
 	stats: { seasons: 4, team: 7, awards: '12+', worlds: 2 },
 	/** Seasons as FRC game years. */
@@ -68,12 +73,12 @@ export const frc = {
 export const cfa = {
 	org: 'Chick-fil-A',
 	role: 'Manager in Training (Shift Leader)',
-	when: 'Jul 2023 – now',
+	when: 'Jul 2023 – Nov 2026',
 	where: 'Kalamazoo, MI',
 	notes: [
-		'Coordinate positioning and workflow for a crew of 15 during peak hours, serving 500+ guests a day with speed of service under five minutes.',
-		'Trained and onboarded new hires on food safety and brand standards: 100% health-inspection compliance.',
-		'Resolve the disruptions every shift brings (equipment, staffing, order errors) to keep guest satisfaction above 88%.'
+		'I positioned and ran a crew of 15 during peak hours, serving 500+ guests a day while keeping speed of service under five minutes.',
+		'I also trained two new hires on food safety and brand standards (100% health-inspection compliance).',
+		'I handled the equipment, staffing and order problems that came up during a shift.'
 	],
 	stats: { crew: 15, guestsPerDay: '500+', serviceMinutes: 5, trained: 2, inspection: '100%', satisfaction: '88%+' }
 };
@@ -84,9 +89,9 @@ export const otsego = {
 	when: 'Jun – Aug 2022',
 	where: 'Otsego, MI',
 	notes: [
-		'Deployed 2,200+ Chromebooks across 5 schools in 8 weeks on a 4-person IT team.',
-		'Automated enterprise enrollment with an Arduino keystroke-emulation tool, speeding throughput up 12×.',
-		'Asset-tagged and logged every device into a central inventory database.'
+		'On a four-person IT team, I helped deploy 2,200+ Chromebooks across five schools in eight weeks.',
+		'I used an Arduino tool that typed the enrollment steps into each Chromebook, which made enrollment about 12 times faster.',
+		'I tagged every device and logged it into a central inventory database.'
 	],
 	stats: { devices: 2200, schools: 5, weeks: 8, team: 4, speedup: 12 }
 };
@@ -98,7 +103,7 @@ export const gatech = {
 	when: 'Jun 2026 – expected 2030',
 	gpa: '4.0',
 	coursework: ['Digital Systems Design', 'Object-Oriented Programming'],
-	teams: ['GT Propulsive Landers (avionics)', 'Chi Phi']
+	teams: ['Chi Phi Fraternity']
 };
 
 export const skills = {
@@ -106,7 +111,7 @@ export const skills = {
 		'Java',
 		'C#',
 		'Git',
-		'OOP',
+		'Object-oriented programming',
 		'Computer vision',
 		'Visual SLAM',
 		'Sensor fusion',
@@ -116,17 +121,18 @@ export const skills = {
 		'Unity',
 		'Protocol Buffers',
 		'CI/CD',
-		'Database admin'
+		'Database administration',
+		'PCB design in KiCad'
 	],
 	professional: [
 		'Team leadership',
-		'Software project mgmt',
+		'Software project management',
 		'Problem solving',
 		'Delegation',
 		'Conflict resolution',
 		'Time management',
 		'Communication',
-		'Coaching / onboarding',
+		'Coaching and onboarding',
 		'Project coordination'
 	]
 };
@@ -134,20 +140,20 @@ export const skills = {
 export const leadership = [
 	{ qty: '4 yr', item: 'Student Council Representative' },
 	{ qty: '4 yr', item: 'Class Officer' },
-	{ qty: '3 yr', item: 'FIRST Robotics Programming Team Captain' },
-	{ qty: '2 yr', item: 'Chick-fil-A Shift Leader' },
-	{ qty: '—', item: 'QuestNav Core Maintainer' }
+	{ qty: '4 yr', item: 'FIRST Robotics Programming Team Captain' },
+	{ qty: '3 yr', item: 'Chick-fil-A Shift Leader' },
+	{ qty: '2 yr', item: 'QuestNav Lead Maintainer' }
 ];
 
 export const activities = [
 	'FIRST Robotics',
-	'Boy Scouts: Eagle Scout, 2025',
+	'Boy Scouts (Eagle Scout, 2025)',
 	'Tennis',
 	'National Honor Society',
 	'Student Council',
 	'Chi Phi Fraternity',
-	'Georgia Tech Propulsive Landers, avionics'
+	'GT Propulsive Landers (avionics)'
 ];
 
-/** The PDF resume served from static/. Note: it predates Speechify. */
+/** The PDF resume served from static/ (the current one, with Speechify). */
 export const resumePdf = 'Sean_Ernstes_Resume.pdf';

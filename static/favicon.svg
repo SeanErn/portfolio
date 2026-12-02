@@ -1,7 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
 	<style>
-		rect { fill: #0f1712; }
-		@media (prefers-color-scheme: dark) { rect { fill: #e8e5d8; } }
+		/* the copper of the square by the name in the nav (--shock in app.css) */
+		rect { fill: #9a6b17; }
+		@media (prefers-color-scheme: dark) { rect { fill: #d5a347; } }
 	</style>
 	<!-- S -->
 	<rect x="2" y="4" width="13" height="4.5" />

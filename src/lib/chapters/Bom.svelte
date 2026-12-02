@@ -14,7 +14,7 @@
 	const leadNotes: Record<string, { note?: string; link: ChapterId }> = {
 		'FIRST Robotics Programming Team Captain': { link: 'frc' },
 		'Chick-fil-A Shift Leader': { link: 'cfa' },
-		'QuestNav Core Maintainer': { note: questnav.when, link: 'questnav' }
+		'QuestNav Lead Maintainer': { note: questnav.when, link: 'questnav' }
 	};
 	const lead: Row[] = leadership.map((l) => {
 		const n = l.qty.split(' ')[0];
@@ -31,12 +31,14 @@
 		let desc = a;
 		let note = '';
 		const colon = a.indexOf(': ');
-		if (colon > 0) [desc, note] = [a.slice(0, colon), a.slice(colon + 2)];
+		const paren = a.match(/^(.*) \((.*)\)$/);
+		if (paren) [desc, note] = [paren[1], paren[2]];
+		else if (colon > 0) [desc, note] = [a.slice(0, colon), a.slice(colon + 2)];
 		else if (a.includes(', ')) {
 			const k = a.lastIndexOf(', ');
 			[desc, note] = [a.slice(0, k), a.slice(k + 2)];
 		}
-		const link = /Georgia Tech/.test(desc) ? 'gatech' : actLinks[a];
+		const link = /Georgia Tech|GT /.test(desc) ? 'gatech' : actLinks[a];
 		return { years: '', desc, note, link };
 	});
 
