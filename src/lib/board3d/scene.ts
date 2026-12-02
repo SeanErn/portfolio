@@ -778,7 +778,7 @@ export function createBoardScene(o: SceneOptions): BoardScene {
 		}
 		if (resize()) dirty = true;
 
-		// with an explode override the camera still follows p (CalcTitle turns the assembled board over
+		// with an explode override the camera still follows p (the old scroll title turned the assembled board over
 		// with p and explode 0); BoardScene passes no p, so it stays at the top view
 		const basePitch = tilt && !reduced ? pitchAt(progress) : 27;
 		const yaw = (reduced || !autoRotate ? restYaw() : turn) + userYaw;
