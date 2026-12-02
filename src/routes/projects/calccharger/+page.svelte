@@ -131,6 +131,26 @@
 									<span>The whole circuit, drawn in KiCad.</span>
 								</figcaption>
 							</figure>
+						{:else if sec.title === 'The process' && j === 2}
+							<figure class="sch ds">
+								<div class="img">
+									<img
+										src={asset('projects/calccharger/hirose-pattern-1450.webp')}
+										srcset="{asset('projects/calccharger/hirose-pattern-725.webp')} 725w, {asset(
+											'projects/calccharger/hirose-pattern-1450.webp'
+										)} 1450w"
+										sizes="(max-width: 460px) 92vw, 420px"
+										alt="Hirose's recommended PC board pattern for the UX20-MB-5P, mounting side, with dimensions in millimetres. Five 0.8 mm through holes for the contacts sit in two rows, with two 0.9 mm holes and four slotted holes for the shell. Cross-hatched strips above and below the contacts mark areas where no copper is allowed."
+										width="1450"
+										height="1650"
+										loading="lazy"
+									/>
+								</div>
+								<figcaption>
+									<span class="label">Datasheet</span>
+									<span>Part of Hirose's drawing for the Mini-B plug, showing the hole pattern for the board. I used this drawing to fix the footprint.</span>
+								</figcaption>
+							</figure>
 						{/if}
 					{/each}
 
@@ -367,12 +387,27 @@
 		width: 100%;
 		height: auto;
 	}
+	/* the datasheet drawing is black on white and taller than wide, so it stays narrower */
+	/* centered under the text, which is 36em wide, not in the whole column */
+	.sch.ds {
+		max-width: 36em;
+	}
+	.sch.ds .img {
+		background: #fff;
+		max-width: 420px;
+		margin-inline: auto;
+	}
+	.sch.ds figcaption {
+		max-width: 420px;
+		margin-inline: auto;
+		grid-template-columns: 1fr;
+	}
 	/* phones: shown at a readable size (its pin labels are about 4px when shrunk to fit), scrolled sideways */
 	@media (max-width: 600px) {
-		.sch .img {
+		.sch:not(.ds) .img {
 			overflow-x: auto;
 		}
-		.sch img {
+		.sch:not(.ds) img {
 			width: 760px;
 			max-width: none;
 		}
