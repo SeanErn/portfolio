@@ -77,8 +77,8 @@ export const cfa = {
 	where: 'Kalamazoo, MI',
 	notes: [
 		'I positioned and ran a crew of 15 during peak hours, serving 500+ guests a day while keeping speed of service under five minutes.',
-		'I also trained two new hires on food safety and brand standards (100% health-inspection compliance).',
-		'I handled the equipment, staffing and order problems that came up during a shift.'
+		'I trained new hires on food safety.',
+		'I was the one who sorted out equipment, staffing and order problems during a rush.'
 	],
 	stats: { crew: 15, guestsPerDay: '500+', serviceMinutes: 5, trained: 2, inspection: '100%', satisfaction: '88%+' }
 };
@@ -102,38 +102,28 @@ export const gatech = {
 	degree: 'B.S. Computer Engineering',
 	when: 'Jun 2026 – expected 2030',
 	gpa: '4.0',
-	coursework: ['Digital Systems Design', 'Object-Oriented Programming'],
+	coursework: ['Digital Systems Design', 'Object-Oriented Programming (planned, summer 2027)'],
 	teams: ['Chi Phi Fraternity']
 };
 
 export const skills = {
 	technical: [
-		'Java',
-		'C#',
-		'Git',
-		'Object-oriented programming',
-		'Computer vision',
-		'Visual SLAM',
-		'Sensor fusion',
-		'Kalman filtering',
-		'Robotics',
-		'Autonomous systems',
-		'Unity',
-		'Protocol Buffers',
-		'CI/CD',
-		'Database administration',
-		'PCB design in KiCad'
+		'Java and WPILib (four seasons of FRC robot code)',
+		'Object-oriented programming (Java and C#)',
+		'C# and Unity (the QuestNav headset app)',
+		'Visual SLAM, sensor fusion and Kalman filtering (how QuestNav tracks a robot)',
+		'Computer vision (AprilTags in QuestNav and FRC)',
+		'Autonomous systems (FRC autonomous routines)',
+		'Protocol Buffers (QuestNav\'s headset-to-robot messages)',
+		'Git and CI/CD (QuestNav\'s release pipeline)',
+		'PCB design in KiCad (CalcCharger)',
+		'Database administration'
 	],
 	professional: [
-		'Team leadership',
-		'Software project management',
-		'Problem solving',
-		'Delegation',
-		'Conflict resolution',
-		'Time management',
-		'Communication',
-		'Coaching and onboarding',
-		'Project coordination'
+		'Team leadership (trained FRC 5152\'s software team of seven)',
+		'Software project management (QuestNav releases and docs)',
+		'Running a shift (a crew of 15 at Chick-fil-A)',
+		'Coaching and onboarding (new hires at Chick-fil-A)'
 	]
 };
 

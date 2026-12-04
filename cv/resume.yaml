@@ -27,7 +27,7 @@ cv:
         summary:
         highlights:
           - 'GPA: 4.0'
-          - 'Relevant Coursework: Digital Systems Design, Object Oriented Programming'
+          - 'Relevant Coursework: Digital Systems Design, Object Oriented Programming (planned)'
     skills:
       - label: Technical Skills
         details: Java, C#, Git, Object-Oriented Programming (OOP), Computer Vision, Visual SLAM, Sensor Fusion, Kalman Filtering, Robotics, Autonomous Systems, Unity, Protocol Buffers, CI/CD, Database Administration
