@@ -48,7 +48,7 @@ export const copy: Record<string, Line[]> = {
 		},
 		{
 			"t": "p",
-			"s": "At Speechify I helped bring our text-to-speech to more platforms and built internal AI tools for the engineering teams. Designing CalcCharger for my Discovery Project is a big part of why I'm looking at hardware roles now as well as software."
+			"s": "At Speechify I work on getting our text-to-speech into more places, and I build tools that make the engineers' jobs easier. Designing CalcCharger for my Discovery Project is a big part of why I'm looking at hardware roles now too."
 		}
 	],
 	"EXPERIENCE": [
@@ -144,7 +144,7 @@ export const copy: Record<string, Line[]> = {
 		},
 		{
 			"t": "p",
-			"s": "Coursework so far includes Digital Systems Design and Object-Oriented Programming."
+			"s": "Coursework so far includes Digital Systems Design. Object-Oriented Programming is planned for summer 2027."
 		},
 		{
 			"t": "p",

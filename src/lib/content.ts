@@ -102,7 +102,7 @@ export const gatech = {
 	degree: 'B.S. Computer Engineering',
 	when: 'Jun 2026 – expected 2030',
 	gpa: '4.0',
-	coursework: ['Digital Systems Design', 'Object-Oriented Programming'],
+	coursework: ['Digital Systems Design', 'Object-Oriented Programming (planned, summer 2027)'],
 	teams: ['Chi Phi Fraternity']
 };
 
