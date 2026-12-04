@@ -147,11 +147,7 @@
 				<div class="group">
 					<h3 class="label">{g.label}</h3>
 					<ul class="flow">
-						<!-- "Skill (where I used it)": the where-part is set smaller and quieter than the skill -->
-						{#each g.items as s (s)}
-							{@const [skill, where] = s.split(/ \((.*)\)$/)}
-							<li class:one={!s.includes(' ')}><Tx s={skill} />{#if where}{' '}<span class="where">({where})</span>{/if}</li>
-						{/each}
+						{#each g.items as s (s)}<li class:one={!s.includes(' ')}><Tx {s} /></li>{/each}
 					</ul>
 				</div>
 			{/each}
@@ -453,13 +449,6 @@
 	}
 	.flow li {
 		display: inline;
-	}
-	.flow .where {
-		font-family: var(--sans);
-		font-size: 0.7em;
-		font-weight: 400;
-		letter-spacing: 0;
-		color: var(--ink-2);
 	}
 	/* a one-word item never breaks inside itself ("CI/CD") */
 	.flow li.one {

@@ -114,7 +114,7 @@ export const copy: Record<string, Line[]> = {
 		},
 		{
 			"t": "p",
-			"s": "I trained new hires on food safety, and I was the one who sorted out equipment, staffing and order problems during a rush."
+			"s": "I also trained two new hires on food safety and brand standards (100% health-inspection compliance), and I handled the equipment, staffing and order problems that came up during a shift."
 		},
 		{
 			"t": "h3",
@@ -158,7 +158,7 @@ export const copy: Record<string, Line[]> = {
 		},
 		{
 			"t": "p",
-			"s": "Java and WPILib (four seasons of FRC robot code) · Object-oriented programming (Java and C#) · C# and Unity (the QuestNav headset app) · Visual SLAM, sensor fusion and Kalman filtering (how QuestNav tracks a robot) · Computer vision (AprilTags in QuestNav and FRC) · Autonomous systems (FRC autonomous routines) · Protocol Buffers (QuestNav's headset-to-robot messages) · Git and CI/CD (QuestNav's release pipeline) · PCB design in KiCad (CalcCharger) · Database administration"
+			"s": "Java · C# · Git · Object-oriented programming · Computer vision · Visual SLAM · Sensor fusion · Kalman filtering · Robotics · Autonomous systems · Unity · Protocol Buffers · CI/CD · Database administration · PCB design in KiCad"
 		},
 		{
 			"t": "p",
@@ -166,7 +166,7 @@ export const copy: Record<string, Line[]> = {
 		},
 		{
 			"t": "p",
-			"s": "Team leadership (trained FRC 5152's software team of seven) · Software project management (QuestNav releases and docs) · Running a shift (a crew of 15 at Chick-fil-A) · Coaching and onboarding (new hires at Chick-fil-A)"
+			"s": "Team leadership · Software project management · Problem solving · Delegation · Conflict resolution · Time management · Communication · Coaching and onboarding · Project coordination"
 		}
 	],
 	"LEADERSHIP": [
